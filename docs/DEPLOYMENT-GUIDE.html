@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How I Deployed Project Track PH to a Website</title>
+<style>
+  body { font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size: 12pt; line-height: 1.45; color: #1f2937; max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  h1 { font-size: 24pt; color: #0f3d3a; margin-bottom: 4px; }
+  h2 { font-size: 17pt; color: #0f5e57; border-bottom: 2px solid #0f5e57; padding-bottom: 3px; margin-top: 30px; }
+  h3 { font-size: 13.5pt; color: #0f3d3a; margin-top: 20px; }
+  .sub { color: #555; font-size: 12pt; margin-top: 0; }
+  .box { border: 1px solid #9fd8cf; background: #eefaf7; padding: 10px 14px; margin: 12px 0; }
+  .warn { border: 1px solid #f3c98b; background: #fff7ea; padding: 10px 14px; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+  th, td { border: 1px solid #c9d3d1; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 11pt; }
+  th { background: #0f5e57; color: #ffffff; }
+  code { font-family: Consolas, monospace; font-size: 10.5pt; background: #f1f3f4; padding: 0 3px; }
+  img { border: 1px solid #c9d3d1; }
+  .cap { font-size: 10pt; color: #555; font-style: italic; margin: 2px 0 14px; }
+  ol li, ul li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<h1>How I Deployed Project Track PH to a Website</h1>
+<p class="sub">Documentation &amp; Compliance Management System &middot; SIA 2 Finals &middot; December 11, 2026</p>
+
+<div class="box">
+<b>My system is online here:</b> <a href="https://project-track-ph.onrender.com">https://project-track-ph.onrender.com</a><br>
+<b>My code is on GitHub here:</b> <a href="https://github.com/minmin1217/project-track-ph">https://github.com/minmin1217/project-track-ph</a><br><br>
+<b>Accounts you can use to try it:</b><br>
+Admin: <code>admin@projecttrack.ph</code> &nbsp;|&nbsp; User: <code>user@projecttrack.ph</code> &nbsp;|&nbsp; Password: <code>ChangeMe@123</code><br><br>
+<b>Note:</b> The website is on a free plan, so it "sleeps" when nobody uses it. The first visit after a while can take about 1 to 3 minutes to open. After that, it is fast.
+</div>
+
+<h2>1. What I used</h2>
+<p>I used four free tools. I did not pay anything and I did not need a credit card.</p>
+<table>
+<tr><th>Tool</th><th>What it is</th><th>What I used it for</th></tr>
+<tr><td><b>GitHub</b></td><td>A website that keeps code online</td><td>I uploaded my project code there.</td></tr>
+<tr><td><b>Render</b></td><td>A website that runs apps on the internet</td><td>It takes my code from GitHub, builds it, and turns it into a real website.</td></tr>
+<tr><td><b>Aiven</b></td><td>A website that gives you a database in the cloud</td><td>It stores all the data of my system (users, projects, documents, audit trail).</td></tr>
+<tr><td><b>Docker</b></td><td>A tool that packs an app with everything it needs</td><td>Render uses my <code>Dockerfile</code> to build and start the app the same way every time.</td></tr>
+</table>
+
+<h3>The big picture</h3>
+<p>This picture shows how all the parts connect. I write code on my computer, send it to GitHub, Render builds it into a website, and the website saves data in the Aiven database. Anyone with a browser can open it.</p>
+<p><img src="images/01-how-it-works.png" width="640" alt="Diagram: My computer to GitHub to Render to Aiven, and users open the website"></p>
+<p class="cap">Picture 1. How Project Track PH works on the internet.</p>
+
+<h2>2. Getting my system ready for the internet</h2>
+<p>My system is a <b>Spring Boot (Java)</b> web app. On my computer it used a small built-in database (H2) or MySQL from XAMPP. To put it online, I added a few files and made a few small changes:</p>
+<table>
+<tr><th>What I added or changed</th><th>Why (in easy words)</th></tr>
+<tr><td><code>Dockerfile</code></td><td>A "recipe" that tells Render how to build my app with Maven and then run it with Java 21.</td></tr>
+<tr><td><code>render.yaml</code></td><td>A settings file for Render. It says: make a free web service named <i>project-track-ph</i>, use the Dockerfile, check <code>/actuator/health</code> to know if the app is OK, and ask me for the database login.</td></tr>
+<tr><td>PostgreSQL support (<code>pom.xml</code> and <code>application-postgres.properties</code>)</td><td>The free database on Aiven is PostgreSQL, so I added the PostgreSQL driver and a "postgres" settings profile. MySQL still works too.</td></tr>
+<tr><td>Files are also saved in the database (<code>StoredFileBlob</code> + <code>FileStorageService</code>)</td><td>On free hosting, the server's disk is wiped every time the app restarts. So every uploaded document is also saved inside the database. If the file is missing on disk, the app brings it back from the database automatically.</td></tr>
+<tr><td><code>database/</code> folder</td><td>Has SQL files that show the full structure of my database (one for PostgreSQL, one for MySQL).</td></tr>
+</table>
+<p>Before uploading anything, I tested the app on my computer with both a real MySQL database and a real PostgreSQL database. I logged in, opened every page, uploaded a file, deleted the file from the disk, and downloaded it again. It came back from the database, so the fix works. The project's own automated tests also passed (3 out of 3).</p>
+
+<h2>3. Step 1 &ndash; Put my code on GitHub</h2>
+<ol>
+<li>I signed in to <a href="https://github.com">github.com</a>.</li>
+<li>I clicked the <b>+</b> button, then <b>New repository</b>.</li>
+<li>I named it <b>project-track-ph</b>, added a short description, kept it <b>Public</b>, and clicked <b>Create repository</b>.</li>
+<li>On my computer, I opened PowerShell in my project folder and typed the commands in Picture 2. The last command, <code>git push</code>, uploads the code to GitHub. (The first time, a GitHub sign-in window pops up. I just approved it.)</li>
+</ol>
+<p><img src="images/02-git-push.png" width="640" alt="PowerShell commands used to upload the code to GitHub"></p>
+<p class="cap">Picture 2. The commands I used to upload my code to GitHub.</p>
+<p><img src="images/03-github-repo.jpg" width="640" alt="The project-track-ph repository on GitHub with all files"></p>
+<p class="cap">Picture 3. My code is now on GitHub. You can see the Dockerfile, the database folder, and the src folder.</p>
+
+<h2>4. Step 2 &ndash; Make the database on Aiven</h2>
+<ol>
+<li>I went to <a href="https://console.aiven.io/signup">console.aiven.io/signup</a> and made a free account (you can sign up with GitHub, Google, or an email).</li>
+<li>Aiven showed a welcome page. I typed my name and the country (Philippines).</li>
+</ol>
+<p><img src="images/04-aiven-welcome.jpg" width="380" alt="Aiven welcome page"></p>
+<p class="cap">Picture 4. Aiven's welcome page. It says I get trial credits and no credit card is needed.</p>
+<ol start="3">
+<li>For the type of database, I chose <b>PostgreSQL</b>.<br>
+<i>Why not MySQL?</i> I tried MySQL first, but Aiven only gives MySQL on a paid plan ($5 a month after the trial). PostgreSQL has a <b>Free forever</b> plan, and my app works with both.</li>
+</ol>
+<p><img src="images/05-aiven-service-type.jpg" width="380" alt="Aiven: select service type, PostgreSQL at the top"></p>
+<p class="cap">Picture 5. Choosing PostgreSQL.</p>
+<ol start="4">
+<li>For the service tier, I chose <b>Free</b> ($0). The region is Asia Pacific. Then I clicked <b>Create service</b>.</li>
+</ol>
+<p><img src="images/06-aiven-free-tier.jpg" width="560" alt="Aiven service tiers: Free, Developer, Professional"></p>
+<p class="cap">Picture 6. The three plans. I picked the first one: <b>Free &ndash; $0, free forever</b>.</p>
+<ol start="5">
+<li>I waited about 5 minutes until it said <b>YOUR SERVICE IS READY!</b> and <b>Running</b>.</li>
+</ol>
+<p><img src="images/07-aiven-ready.jpg" width="560" alt="Aiven: service is ready and running"></p>
+<p class="cap">Picture 7. My database is ready and running.</p>
+<ol start="6">
+<li>Under <b>Connection information</b>, I found the details my app needs to log in to the database: the <b>Host</b>, <b>Port</b>, <b>Database name</b>, <b>User</b> and <b>Password</b>. The password is hidden with stars; you click the eye icon to see it and the copy icon to copy it.</li>
+</ol>
+<p><img src="images/08-aiven-connection-info.jpg" width="560" alt="Aiven connection information with the password hidden"></p>
+<p class="cap">Picture 8. Connection information. (The password stays hidden here on purpose.)</p>
+<p>From these details, I made the database address that Java understands. It looks like this:</p>
+<p><code>jdbc:postgresql://pg-2ebf1767-eac-fb04.i.aivencloud.com:15438/defaultdb?sslmode=require</code></p>
+<p>It is just <code>jdbc:postgresql://</code> + Host + <code>:</code> + Port + <code>/</code> + Database name + <code>?sslmode=require</code> (this last part makes the connection secure).</p>
+
+<h2>5. Step 3 &ndash; Put the website online with Render</h2>
+<ol>
+<li>I went to <a href="https://render.com">render.com</a> and signed up, then connected my GitHub account so Render can see my code.</li>
+<li>I opened this link, which tells Render to use the <code>render.yaml</code> file from my repository:<br>
+<code>https://dashboard.render.com/blueprint/new?repo=https://github.com/minmin1217/project-track-ph</code></li>
+<li>Render read my <code>render.yaml</code> and asked for three values. I filled them in:
+  <ul>
+  <li><b>DB_URL</b> &ndash; the database address from Step 2</li>
+  <li><b>DB_USERNAME</b> &ndash; <code>avnadmin</code></li>
+  <li><b>DB_PASSWORD</b> &ndash; the password I copied from Aiven</li>
+  </ul></li>
+<li>I clicked <b>Deploy Blueprint</b>.</li>
+</ol>
+<p><img src="images/09-render-blueprint-form.jpg" width="380" alt="Render Blueprint form with DB_URL, DB_USERNAME and DB_PASSWORD"></p>
+<p class="cap">Picture 9. Render asks for the database login. These secret values are saved only on Render, not on GitHub.</p>
+<ol start="5">
+<li>Render downloaded my code, built it with Docker (about 3 minutes), and started it. When it was done, the status turned green: <b>Live</b>.</li>
+</ol>
+<p><img src="images/10-render-live.jpg" width="640" alt="Render events: deploy failed, then deploy started, then deploy live"></p>
+<p class="cap">Picture 10. The history of my deploys. Read it from bottom to top: the first try failed, I fixed it, and then it went <b>Live</b>.</p>
+
+<h3>The problem I had, and how I fixed it</h3>
+<div class="warn">
+<b>Problem:</b> My first deploy <b>failed</b>. In the <b>Logs</b> on Render, I searched for the error and found:<br>
+<code>FATAL: password authentication failed for user "avnadmin"</code><br><br>
+<b>Meaning:</b> The app reached the database, but the password was wrong. The password got copied wrong the first time.<br><br>
+<b>Fix:</b> On Aiven, I clicked the eye icon to show the password and the copy icon to copy it again. On Render, I opened my service &rarr; <b>Environment</b> &rarr; <b>Edit</b>, cleared <b>DB_PASSWORD</b>, pasted the password again (no spaces), and clicked <b>Save, rebuild, and deploy</b>. The next deploy worked.
+</div>
+<p><img src="images/11-render-logs-started.jpg" width="640" alt="Render logs: Started DocumentationComplianceApplication"></p>
+<p class="cap">Picture 11. The logs. The last line says <b>Started DocumentationComplianceApplication</b>, so the app is running.</p>
+
+<h2>6. Step 4 &ndash; Check that the website really works</h2>
+<p>I opened <a href="https://project-track-ph.onrender.com">https://project-track-ph.onrender.com</a> and tested everything as both the User and the Admin. Here is what I checked:</p>
+<table>
+<tr><th>What I tested</th><th>Result</th></tr>
+<tr><td>Health check (<code>/actuator/health</code>)</td><td>&#10004; <code>{"status":"UP"}</code></td></tr>
+<tr><td>Log in as User and as Admin</td><td>&#10004; Goes to the dashboard</td></tr>
+<tr><td>User pages: Dashboard, Projects, Search, Project details, Notifications, My Profile, Submissions</td><td>&#10004; All open (7 of 7)</td></tr>
+<tr><td>Upload a document, then download it</td><td>&#10004; Works, and the file is saved in the database</td></tr>
+<tr><td>Admin pages: Control Center, Users, Agencies, Milestone Approvals, Audit Trail, Reports, CSV export</td><td>&#10004; All open (7 of 7)</td></tr>
+</table>
+<p><img src="images/app-01-login.png" width="600" alt="Login page of the live website"></p>
+<p class="cap">Picture 12. The login page of my live website.</p>
+<p><img src="images/app-02-dashboard.png" width="600" alt="Dashboard of the live website"></p>
+<p class="cap">Picture 13. The dashboard after logging in as Admin.</p>
+<p><img src="images/app-04-project-detail.png" width="600" alt="Project details page"></p>
+<p class="cap">Picture 14. A project's details: progress, requirements, documents and milestones.</p>
+<p><img src="images/app-06-audit.png" width="600" alt="Audit trail page"></p>
+<p class="cap">Picture 15. The Audit Trail. Every login and action is saved in the database.</p>
+<p><img src="images/app-07-reports.png" width="600" alt="Reports page"></p>
+<p class="cap">Picture 16. The Reports page for the Admin.</p>
+
+<h2>7. My database</h2>
+<p>My database is <b>PostgreSQL 18</b> on Aiven (Free plan: 1 CPU, 1 GB RAM, 1 GB storage). I did not have to create the tables by hand. When the app starts for the first time, it creates all the tables by itself and adds the demo accounts and a sample project.</p>
+<p>It has <b>12 tables</b>:</p>
+<table>
+<tr><th>Table</th><th>What it keeps</th></tr>
+<tr><td><code>agencies</code></td><td>The offices or agencies that own projects</td></tr>
+<tr><td><code>app_users</code></td><td>User accounts, roles (Admin/User), and hashed passwords</td></tr>
+<tr><td><code>projects</code></td><td>Each project: title, dates, status, priority, owner</td></tr>
+<tr><td><code>project_applications</code></td><td>Users applying to join a project</td></tr>
+<tr><td><code>milestones</code></td><td>The steps (timeline) of each project</td></tr>
+<tr><td><code>milestone_submissions</code></td><td>What users submit for a milestone, and the review result</td></tr>
+<tr><td><code>milestone_submission_files</code></td><td>The files attached to each milestone submission</td></tr>
+<tr><td><code>compliance_requirements</code></td><td>The documents each project must submit, with due dates</td></tr>
+<tr><td><code>documents</code></td><td>Uploaded documents: name, size, SHA-256 hash, status, version</td></tr>
+<tr><td><code>stored_file_blobs</code></td><td>The actual bytes of each uploaded file (so files are never lost)</td></tr>
+<tr><td><code>notifications</code></td><td>Alerts and reminders for each user</td></tr>
+<tr><td><code>audit_logs</code></td><td>The audit trail: who did what, and when</td></tr>
+</table>
+<p>The full structure is saved in my project:</p>
+<ul>
+<li><code>database/project_track_ph_schema_postgres.sql</code> &ndash; the one used on the website</li>
+<li><code>database/project_track_ph_schema_mysql.sql</code> &ndash; the same tables for MySQL / XAMPP (phpMyAdmin)</li>
+</ul>
+
+<h2>8. How to update the website later</h2>
+<p>This is the best part: I only need to push my new code to GitHub. Render sees the change and rebuilds the website by itself (this is called <b>auto-deploy</b>).</p>
+<p><code>git add -A</code><br><code>git commit -m "Describe my change"</code><br><code>git push</code></p>
+<p>After about 5 minutes, the new version is live. The data in the database stays safe.</p>
+
+<h2>9. Good to know</h2>
+<ul>
+<li><b>The website sleeps.</b> On the free plan, Render turns the app off after 15 minutes with no visitors. The next visit wakes it up, which takes about 1 to 3 minutes.</li>
+<li><b>The database can sleep too.</b> Aiven's free database is turned off if it is not used for a long time. If the website shows an error after many days, sign in to Aiven, open the service, and click <b>Power on</b>.</li>
+<li><b>Size limits.</b> The free database has 1 GB of space, so I set the upload limit to 20 MB per file.</li>
+<li><b>Change the demo passwords</b> (My Profile &rarr; change password) before real people use it, because the demo password is shown on the login page.</li>
+<li><b>Secrets are not on GitHub.</b> The database password is saved only on Render, in the Environment settings.</li>
+<li>During testing I uploaded a small text file called <code>smoke-upload.txt</code> to the sample project. It can be deleted.</li>
+</ul>
+
+<h2>10. Words to know</h2>
+<table>
+<tr><th>Word</th><th>Easy meaning</th></tr>
+<tr><td>Deploy</td><td>Putting your app on the internet so people can use it</td></tr>
+<tr><td>Repository (repo)</td><td>A project folder on GitHub</td></tr>
+<tr><td>Push</td><td>Sending your code from your computer to GitHub</td></tr>
+<tr><td>Database</td><td>Where the app keeps its data, like a set of tables in Excel</td></tr>
+<tr><td>Environment variable</td><td>A setting you give to the app from outside the code, like the database password</td></tr>
+<tr><td>Docker / Dockerfile</td><td>A tool and a recipe that pack the app so it runs the same everywhere</td></tr>
+<tr><td>Logs</td><td>Messages the app writes while running; they help you find errors</td></tr>
+<tr><td>Health check</td><td>A small page (<code>/actuator/health</code>) that says "UP" when the app is OK</td></tr>
+</table>
+
+</body>
+</html>

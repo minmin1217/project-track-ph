@@ -2,6 +2,15 @@
 
 A production-minded Spring Boot MVC implementation of the Documentation and Compliance Management System described in the supplied capstone PDF.
 
+## Live website
+
+- Website: https://project-track-ph.onrender.com (free plan: the first visit after a quiet period can take 1–3 minutes)
+- Hosting: Render (Docker, `render.yaml`) + Aiven PostgreSQL (free plan)
+- Step-by-step guide with pictures: `docs/DEPLOYMENT-GUIDE.docx` (also `.pdf` and `.html`)
+- Database structure: `database/project_track_ph_schema_postgres.sql` (website) and `database/project_track_ph_schema_mysql.sql` (MySQL/XAMPP)
+
+To update the website, push to the `main` branch on GitHub; Render rebuilds and redeploys automatically.
+
 ## What is included
 
 The implementation covers the five core processes described in the source:
