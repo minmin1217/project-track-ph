@@ -30,5 +30,3 @@ services:
         sync: false
       - key: DB_PASSWORD
         sync: false
-      - key: APP_SEED_PASSWORD
-        sync: false
