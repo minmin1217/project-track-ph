@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <title>Server error · Project Track PH</title>
+</head>
+<body class="error-shell">
+<div class="error-card">
+    <div class="brand-mark large">PT</div>
+    <div class="eyebrow">SYSTEM ERROR (500)</div>
+    <h1>Something went wrong</h1>
+    <p>An unexpected server error occurred. Please try again or contact an administrator.</p>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;">
+        <a class="primary-button" th:href="@{/dashboard}">Return to dashboard</a>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Dashboard')}"></head>
+<body>
+
+<!-- Mobile sidebar toggle -->
+<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="main" id="main-content">
+        <div th:with="pageTitle='Dashboard'" th:replace="~{fragments/topbar :: topbar}"></div>
+
+        <!-- Flash messages -->
+        <div class="flash-container" th:if="${successMsg != null or errorMsg != null}">
+            <div class="flash success" th:if="${successMsg != null}">
+                ✅ <span th:text="${successMsg}"></span>
+                <button class="flash-close" type="button">×</button>
+            </div>
+            <div class="flash error" th:if="${errorMsg != null}">
+                ⚠️ <span th:text="${errorMsg}"></span>
+                <button class="flash-close" type="button">×</button>
+            </div>
+        </div>
+
+        <!-- Hero card -->
+        <section class="hero-card">
+            <div>
+                <div class="eyebrow">CONTROL CENTER</div>
+                <h2>Good compliance starts with a single source of truth.</h2>
+                <p>Monitor project health, document review status, compliance deadlines, and audit activity — all in one place.</p>
+            </div>
+            <div class="hero-actions">
+                <a class="primary-button" th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}"
+                   th:href="@{/projects/new}">＋ New Project</a>
+                <a class="secondary-button" th:href="@{/notifications}">View Alerts</a>
+            </div>
+        </section>
+
+        <!-- Metric cards -->
+        <section class="metrics-grid" aria-label="Key performance indicators">
+            <div class="metric brand">
+                <span class="metric-icon">📋</span>
+                <span>Total Projects</span>
+                <strong th:text="${projectTotal}">0</strong>
+                <small>Registered in system</small>
+            </div>
+            <div class="metric success">
+                <span class="metric-icon">🟢</span>
+                <span>Active Projects</span>
+                <strong th:text="${activeProjects}">0</strong>
+                <small>Currently in progress</small>
+            </div>
+            <div class="metric warning">
+                <span class="metric-icon">⚠️</span>
+                <span>Needs Attention</span>
+                <strong th:text="${atRiskProjects}">0</strong>
+                <small>At risk or overdue</small>
+            </div>
+            <div class="metric danger">
+                <span class="metric-icon">📄</span>
+                <span>Pending Review</span>
+                <strong th:text="${pendingDocs}">0</strong>
+                <small>Documents awaiting decision</small>
+            </div>
+        </section>
+
+        <!-- Content grid -->
+        <div class="content-grid">
+
+            <!-- Recent projects -->
+            <section class="panel wide">
+                <div class="panel-heading">
+                    <div>
+                        <span class="eyebrow">PROJECTS</span>
+                        <h3>Recent project work</h3>
+                    </div>
+                    <a class="text-link" th:href="@{/projects}">View all →</a>
+                </div>
+
+                <div class="table-wrap" th:if="${!projects.isEmpty()}">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Agency</th>
+                                <th>Status</th>
+                                <th>Priority</th>
+                                <th>Progress</th>
+                                <th>Target</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                               <tr th:each="p : ${projects}">
+                                <td>
+                                    <a class="strong-link" th:href="@{/projects/{id}(id=${p.id})}" th:text="${p.title}">Project</a>
+                                    <div class="muted" th:text="${p.implementationScope}"></div>
+                                </td>
+                                <td class="muted" th:text="${p.agency.name}">Agency</td>
+                                <td>
+                                    <span class="status"
+                                          th:classappend="${' status-' + #strings.toLowerCase(p.status)}"
+                                          th:text="${p.status}">ACTIVE</span>
+                                 </td>
+                                <td>
+                                    <span class="priority-badge"
+                                          th:data-priority="${p.priority}"
+                                          th:text="${p.priority}">NORMAL</span>
+                                </td>
+                                <td style="min-width:100px;">
+                                    <div class="progress" style="margin:0;">
+                                        <div class="progress-track">
+                                            <span class="progress-fill"
+                                                  th:style="${'width:' + (projectProgress != null and projectProgress[p.id] != null ? projectProgress[p.id] : 0) + '%'}"></span>
+                                        </div>
+                                        <span class="progress-label"
+                                              th:text="${(projectProgress != null and projectProgress[p.id] != null ? projectProgress[p.id] : 0) + '%'}">0%</span>
+                                    </div>
+                                </td>
+                                <td class="muted" th:text="${p.targetDate}">2026-01-01</td>
+                                <td>
+                                    <a class="mini-button" th:href="@{/projects/{id}(id=${p.id})}">Open →</a>
+                                </td>
+                            </tr>                          </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="empty small" th:if="${projects.isEmpty()}">
+                    <span class="empty-icon">📋</span>
+                    <h3 th:if="${currentUser.role.name() == 'ADMIN'}">No projects yet</h3>
+                    <h3 th:if="${currentUser.role.name() != 'ADMIN'}">No projects in your agency yet</h3>
+                    <p th:if="${currentUser.role.name() == 'ADMIN'}">Create the first project to begin the compliance workflow.</p>
+                    <p th:if="${currentUser.role.name() != 'ADMIN'}">Projects are limited to your assigned agency. Contact an administrator if you expected to see one.</p>
+                    <a class="primary-button" th:if="${currentUser.role.name() == 'ADMIN'}"
+                       th:href="@{/projects/new}" style="margin-top:14px;">Create Project</a>
+                </div>
+            </section>
+
+            <!-- Right column: compliance watch -->
+            <div>
+                <section class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="eyebrow">COMPLIANCE</span>
+                            <h3>Priority watch</h3>
+                        </div>
+                    </div>
+
+                    <div class="watch-card" th:classappend="${pendingRequirements > 0 ? ' warning' : ''}">
+                        <div class="watch-card-icon">📋</div>
+                        <div class="watch-card-info">
+                            <strong th:text="${pendingRequirements}">0</strong>
+                            <span>Pending compliance requirements</span>
+                        </div>
+                    </div>
+
+                    <div class="watch-card" th:classappend="${unreadCount > 0 ? ' danger' : ''}">
+                        <div class="watch-card-icon">🔔</div>
+                        <div class="watch-card-info">
+                            <strong th:text="${unreadCount}">0</strong>
+                            <span>Unread notifications</span>
+                        </div>
+                    </div>
+
+                    <a class="secondary-button full" th:href="@{/notifications}" style="margin-top:6px;">
+                        Review all alerts →
+                    </a>
+                    <a class="ghost-button full" th:href="@{/projects}" style="margin-top:6px; justify-content:center;">
+                        View all projects
+                    </a>
+                </section>
+
+                <!-- Admin shortcuts -->
+                <section class="panel" th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="eyebrow">ADMIN</span>
+                            <h3>Quick actions</h3>
+                        </div>
+                    </div>
+                    <div style="display:grid;gap:8px;">
+                        <a class="mini-button" th:href="@{/projects}" style="justify-content:flex-start;gap:8px;">
+                            📄 Review project documents
+                        </a>
+                        <a class="mini-button" th:href="@{/admin/overview}" style="justify-content:flex-start;gap:8px;">
+                            ⚙️ Control Center
+                        </a>
+                        <a class="mini-button" th:href="@{/admin/reports}" style="justify-content:flex-start;gap:8px;">
+                            📊 Compliance Reports
+                        </a>
+                        <a class="mini-button" th:href="@{/admin/audit}" style="justify-content:flex-start;gap:8px;">
+                            🔍 Audit Trail
+                        </a>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Audit trail preview (admin only) -->
+        <section class="panel" th:if="${recentAudits != null and !recentAudits.isEmpty()}">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">ACCOUNTABILITY</span>
+                    <h3>Latest audit events</h3>
+                </div>
+                <a class="text-link" th:href="@{/admin/audit}">Full audit trail →</a>
+            </div>
+            <div class="audit-list">
+                <div class="audit-row" th:each="a : ${recentAudits}">
+                    <span class="audit-dot"></span>
+                    <div class="audit-row-body">
+                        <strong>
+                            <span class="status status-info"
+                                  th:text="${a.action}"
+                                  style="font-size:9px;padding:2px 6px;">ACTION</span>
+                            &nbsp;<span th:text="${a.user != null ? a.user.fullName : 'System'}">User</span>
+                        </strong>
+                        <span th:text="${a.description}">Description</span>
+                    </div>
+                    <time th:text="${#temporals.format(a.createdAt, 'MMM d, HH:mm')}">time</time>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

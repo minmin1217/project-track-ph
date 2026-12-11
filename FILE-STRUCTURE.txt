@@ -1,0 +1,19 @@
+project-track-ph/
+├── pom.xml
+├── docker-compose.yml
+├── README.md
+├── IMPLEMENTATION-NOTES.md
+├── src/main/java/com/projecttrackph/documentation_compliance/
+│   ├── DocumentationComplianceApplication.java
+│   ├── config/                 # security + seed + login/logout audit listeners
+│   ├── controller/             # MVC controllers and global model/error handling
+│   ├── entity/                 # users, agencies, projects, milestones, documents, compliance, audit, notifications
+│   ├── repository/             # Spring Data JPA repositories
+│   └── service/                # workflow, storage, compliance, audit, notification, reporting services
+├── src/main/resources/
+│   ├── application.properties
+│   ├── application-h2.properties
+│   ├── application-mysql.properties
+│   ├── templates/               # responsive Thymeleaf application UI
+│   └── static/css/app.css       # complete responsive styling
+└── src/test/java/.../DocumentationComplianceApplicationTests.java

@@ -1,0 +1,41 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Add security hardening improvements and missing features: project deletion (admin or owner), account lockout after failed login attempts, password strength validation UI feedback, improved CSRF token handling, security headers audit, and input validation strengthening. Currently projects cannot be deleted (no UI or endpoint exists). No account lockout policy exists (allows unlimited login attempts). Password validation happens server-side but registration form provides no client-side hints. Add project soft-delete feature, implement account lockout (lock after 5 failed attempts for 15 minutes), add password strength meter to registration/password-change forms, verify CSRF tokens on all POST forms, audit and strengthen CSP headers, add input validation annotations where missing. This feature is independent and can be implemented in parallel with FEAT-002.",
+  "status": "pending",
+  "steps": [
+    "Add ProjectController.deleteProject() POST /projects/{id}/delete with soft-delete (set a deleted flag or status=DELETED), require ADMIN or owner via @PreAuthorize, audit log the deletion",
+    "Add 'deleted' boolean field to Project entity with default false, update queries to filter deleted projects (or add ProjectStatus.DELETED)",
+    "Update ProjectService.listFor() to exclude deleted projects",
+    "Add delete button to /projects/{id} detail page (visible to ADMIN or owner), style as danger action with confirmation prompt in JavaScript",
+    "Create FailedLoginAttemptService with in-memory map tracking failed attempts by email, lock account after 5 failures for 15 minutes by setting AppUser.enabled=false and storing unlock time",
+    "Modify CustomUserDetailsService.loadUserByUsername() to check if account is locked (unlock time > now), throw LockedException if locked",
+    "Add AuthenticationFailureListener implementing ApplicationListener<AuthenticationFailureBadCredentialsEvent> to increment failure count, add AuthenticationSuccessListener to reset count on successful login",
+    "Add password strength indicator to register.html and profile.html using JavaScript (check length, uppercase, lowercase, digit, special char), display strength meter (weak/medium/strong)",
+    "Audit all forms in templates/admin/*, templates/projects/*, templates/profile.html, templates/notifications/* for CSRF token inclusion (th:name=\"${_csrf.parameterName}\" th:value=\"${_csrf.token}\"), add where missing",
+    "Review SecurityConfig CSP header: current policy is 'default-src self; script-src self; style-src self; img-src self data:; object-src none; frame-ancestors self; base-uri self' — this is strong, no changes needed unless inline scripts exist",
+    "Add @NotBlank, @Size, @Email validation annotations to controller @RequestParam/@ModelAttribute where missing (e.g., ProjectController.addMilestone title, ProfileController.update fullName)",
+    "Add GlobalExceptionHandler method for MethodArgumentNotValidException to return user-friendly validation error messages",
+    "Run mvn clean compile",
+    "Manual test: create project as user, delete it, verify it disappears from list. Attempt to login with wrong password 5 times, verify account is locked. Register new account with weak password, verify strength meter shows 'weak'. Submit form without CSRF token (use curl or Postman), verify 403 response.",
+    "Run mvn test"
+  ],
+  "acceptance_criteria": [
+    "Admin or project owner can soft-delete projects via /projects/{id}/delete",
+    "Deleted projects do not appear in project lists",
+    "Account locks after 5 failed login attempts for 15 minutes",
+    "Password strength meter appears on registration and password change forms",
+    "All POST forms include CSRF token",
+    "Input validation annotations added to all user-facing inputs",
+    "mvn clean compile succeeds",
+    "mvn test passes",
+    "Manual security tests confirm lockout and deletion behavior"
+  ],
+  "verification": [
+    "Run: mvn clean compile",
+    "Run: mvn test",
+    "Start application, create project as user@projecttrack.ph, visit /projects/{id}, click delete (if owner), verify project is deleted. Attempt 5 failed logins with wrong password, verify account locked message. Register new account and observe password strength indicator. Use curl to POST without CSRF token: curl -X POST http://localhost:8080/projects/1/status -d 'status=COMPLETED' and verify 403 Forbidden response."
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

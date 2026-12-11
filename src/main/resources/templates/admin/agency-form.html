@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${isEdit ? 'Edit Agency' : 'New Agency'})}"></head>
+<body>
+<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="main">
+        <div th:with="pageTitle=${isEdit ? 'Edit Agency' : 'New Agency'}" th:replace="~{fragments/topbar :: topbar}"></div>
+
+        <!-- Toolbar -->
+        <div class="page-toolbar">
+            <div class="page-toolbar-info">
+                <div class="eyebrow" th:text="${isEdit ? 'EDIT' : 'CREATE'}">MODE</div>
+                <h2 th:text="${isEdit ? 'Edit agency details' : 'Create new agency'}">Agency Form</h2>
+                <p>Fill in the details below. Agency names must be unique.</p>
+            </div>
+            <a class="secondary-button" th:href="@{/admin/agencies}">← Back to Agencies</a>
+        </div>
+
+        <!-- Form -->
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">AGENCY DETAILS</span>
+                    <h3 th:text="${isEdit ? 'Update information' : 'Enter information'}">Form</h3>
+                </div>
+            </div>
+
+            <form method="post" 
+                  th:action="${isEdit ? '/admin/agencies/' + agency.id : '/admin/agencies'}"
+                  style="padding:24px;">
+                
+                <div style="display:grid;gap:20px;max-width:600px;">
+                    <!-- Name -->
+                    <div>
+                        <label for="name" style="display:block;font-weight:600;margin-bottom:6px;">
+                            Agency Name <span style="color:var(--danger);">*</span>
+                        </label>
+                        <input type="text" 
+                               id="name" 
+                               name="name" 
+                               th:value="${agency.name}"
+                               required
+                               maxlength="180"
+                               style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:14px;"
+                               placeholder="e.g. Department of Information and Communications Technology">
+                    </div>
+
+                    <!-- Acronym -->
+                    <div>
+                        <label for="acronym" style="display:block;font-weight:600;margin-bottom:6px;">
+                            Acronym
+                        </label>
+                        <input type="text" 
+                               id="acronym" 
+                               name="acronym" 
+                               th:value="${agency.acronym}"
+                               maxlength="30"
+                               style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:14px;"
+                               placeholder="e.g. DICT">
+                    </div>
+
+                    <!-- Address -->
+                    <div>
+                        <label for="address" style="display:block;font-weight:600;margin-bottom:6px;">
+                            Address
+                        </label>
+                        <textarea id="address" 
+                                  name="address" 
+                                  rows="3"
+                                  maxlength="255"
+                                  style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:14px;resize:vertical;"
+                                  placeholder="Physical address or headquarters location"
+                                  th:text="${agency.address}"></textarea>
+                    </div>
+
+                    <!-- Actions -->
+                    <div style="display:flex;gap:10px;padding-top:10px;">
+                        <button type="submit" class="primary-button">
+                            <span th:text="${isEdit ? '✓ Save Changes' : '+ Create Agency'}">Submit</span>
+                        </button>
+                        <a class="secondary-button" th:href="@{/admin/agencies}">Cancel</a>
+                    </div>
+                </div>
+
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            </form>
+        </section>
+
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

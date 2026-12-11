@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Notifications')}"></head>
+<body>
+<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="main">
+        <div th:with="pageTitle='Notifications'" th:replace="~{fragments/topbar :: topbar}"></div>
+
+        <!-- Toolbar -->
+        <div class="page-toolbar">
+            <div class="page-toolbar-info">
+                <div class="eyebrow">ALERT CENTER</div>
+                <h2>Deadlines &amp; compliance changes</h2>
+                <p>Project updates and automatic reminders keep your agency informed about new work and upcoming deadlines.</p>
+            </div>
+            <div style="display:flex;gap:8px;" th:if="${!notifications.isEmpty()}">
+                <form method="post" th:action="@{/notifications/mark-all-read}"
+                      th:if="${unreadCount != null and unreadCount > 0}">
+                    <button class="secondary-button" type="submit" id="mark-all-read">✓ Mark all read</button>
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                </form>
+            </div>
+        </div>
+
+        <!-- Summary counts -->
+        <section class="metrics-grid" th:if="${!notifications.isEmpty()}">
+            <div class="metric">
+                <span>Total</span>
+                <strong th:text="${notifications.size()}">0</strong>
+                <small>All notifications</small>
+            </div>
+            <div class="metric danger">
+                <span>Unread</span>
+                <strong th:text="${unreadCount != null ? unreadCount : 0}">0</strong>
+                <small>Awaiting review</small>
+            </div>
+            <div class="metric warning">
+                <span>Overdue</span>
+                <strong th:text="${overdueCount != null ? overdueCount : 0}">0</strong>
+                <small>Overdue alerts</small>
+            </div>
+            <div class="metric success">
+                <span>Read</span>
+                <strong th:text="${readCount != null ? readCount : 0}">0</strong>
+                <small>Already reviewed</small>
+            </div>
+        </section>
+
+        <!-- Tab bar -->
+        <div class="tab-bar" th:if="${!notifications.isEmpty()}">
+            <button class="tab-item active" data-filter="all">
+                All
+                <span class="tab-count" th:text="${notifications.size()}">0</span>
+            </button>
+            <button class="tab-item" data-filter="unread">
+                Unread
+                <span class="tab-count"
+                      th:text="${unreadCount != null ? unreadCount : 0}">0</span>
+            </button>
+            <button class="tab-item" data-filter="overdue">
+                Overdue
+                <span class="tab-count"
+                      th:text="${overdueCount != null ? overdueCount : 0}">0</span>
+            </button>
+            <button class="tab-item" data-filter="upcoming">
+                Upcoming
+                <span class="tab-count"
+                      th:text="${upcomingCount != null ? upcomingCount : 0}">0</span>
+            </button>
+        </div>
+
+        <!-- Notification list -->
+        <section class="panel" th:if="${!notifications.isEmpty()}">
+            <div class="notice-list">
+                <div class="notice"
+                     th:each="n : ${notifications}"
+                     th:classappend="${n.read ? ' read' : ''}"
+                     th:data-severity="${n.severity}">
+
+                    <!-- Icon -->
+                    <div class="notice-icon"
+                         th:classappend="${n.severity == 'OVERDUE' ? ' overdue' : (n.severity == 'UPCOMING' ? ' upcoming' : '')}">
+                        <span th:text="${n.severity == 'OVERDUE' ? '⚠' : (n.severity == 'UPCOMING' ? '📅' : 'ℹ')}">i</span>
+                    </div>
+
+                    <!-- Body -->
+                    <div class="notice-body">
+                        <div class="notice-body-header">
+                            <strong th:text="${n.title}">Notification title</strong>
+                            <span class="status"
+                                  th:classappend="${n.severity == 'OVERDUE' ? ' status-at_risk' : (n.severity == 'UPCOMING' ? ' status-pending' : ' status-info')}"
+                                  th:text="${n.severity}">INFO</span>
+                            <span class="status status-draft" th:if="${n.read}" style="opacity:.6;">Read</span>
+                        </div>
+                        <p th:text="${n.message}">Message body</p>
+                        <time th:text="${#temporals.format(n.createdAt, 'MMMM d, yyyy HH:mm')}">Time</time>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="notice-actions">
+                        <a class="mini-button"
+                           th:if="${n.projectId != null}"
+                           th:href="@{/projects/{id}(id=${n.projectId})}">View project →</a>
+                        <form th:if="${!n.read}"
+                              method="post"
+                              th:action="@{/notifications/{id}/read(id=${n.id})}">
+                            <button class="mini-button" type="submit" title="Mark as read">✓ Read</button>
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Empty state -->
+        <div class="empty" th:if="${notifications.isEmpty()}">
+            <span class="empty-icon">🔔</span>
+            <h3>You are all caught up!</h3>
+            <p>No notifications have been generated for your account yet. New agency projects and approaching compliance deadlines will appear here.</p>
+        </div>
+
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

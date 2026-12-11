@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Agency Management')}"></head>
+<body>
+<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="main">
+        <div th:with="pageTitle='Agency Management'" th:replace="~{fragments/topbar :: topbar}"></div>
+
+        <!-- Flash messages -->
+        <div class="flash-container" th:if="${param.created != null}">
+            <div class="flash success">
+                ✅ Agency created successfully.
+                <button class="flash-close" type="button">×</button>
+            </div>
+        </div>
+        <div class="flash-container" th:if="${param.updated != null}">
+            <div class="flash success">
+                ✅ Agency updated successfully.
+                <button class="flash-close" type="button">×</button>
+            </div>
+        </div>
+        <div class="flash-container" th:if="${param.deleted != null}">
+            <div class="flash success">
+                ✅ Agency deleted successfully.
+                <button class="flash-close" type="button">×</button>
+            </div>
+        </div>
+
+        <div class="flash-container" th:if="${param.deleteBlocked != null}" role="alert" aria-live="polite">
+            <div class="flash error">
+                This agency is still linked to
+                <strong th:text="${param.projectCount[0]}">0</strong> project(s) and
+                <strong th:text="${param.userCount[0]}">0</strong> user account(s).
+                Reassign those records to another agency before deleting it.
+                <button class="flash-close" type="button" aria-label="Dismiss message">Close</button>
+            </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="page-toolbar">
+            <div class="page-toolbar-info">
+                <div class="eyebrow">AGENCY MANAGEMENT</div>
+                <h2>Manage government agencies</h2>
+                <p>Create, edit, and delete agency records. Users can be associated with agencies.</p>
+            </div>
+            <a class="primary-button" th:href="@{/admin/agencies/new}">+ New Agency</a>
+        </div>
+
+        <!-- Agency list -->
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">ALL AGENCIES</span>
+                    <h3>Registered agencies</h3>
+                </div>
+                <span class="muted" th:text="${agencies.size() + ' total'}">0 total</span>
+            </div>
+
+            <div class="stack-list" th:if="${!agencies.isEmpty()}">
+                <div class="stack-row" th:each="a : ${agencies}">
+                    <div class="stack-row-info">
+                        <strong th:text="${a.name}">Agency Name</strong>
+                        <span th:if="${a.acronym != null and !a.acronym.isEmpty()}" th:text="${a.acronym}">ACRONYM</span>
+                        <small class="muted" th:if="${a.address != null and !a.address.isEmpty()}" th:text="${a.address}">Address</small>
+                    </div>
+                    <div class="stack-row-actions" style="display:flex;gap:8px;">
+                        <a class="mini-button" th:href="@{/admin/agencies/{id}/edit(id=${a.id})}" title="Edit agency">
+                            ✏️ Edit
+                        </a>
+                        <form method="post" th:action="@{/admin/agencies/{id}/delete(id=${a.id})}" style="margin:0;display:inline;"
+                              onsubmit="return confirm('Delete this agency only if no projects or user accounts are assigned to it.');">
+                            <button class="mini-button" type="submit" title="Delete agency" style="background:var(--danger);color:#fff;">
+                                🗑 Delete
+                            </button>
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="empty" th:if="${agencies.isEmpty()}">
+                <span class="empty-icon" style="font-size:48px;">🏛️</span>
+                <h3>No agencies found</h3>
+                <p>No agencies are registered. Create one to get started.</p>
+                <a class="primary-button" th:href="@{/admin/agencies/new}">+ Create First Agency</a>
+            </div>
+        </section>
+
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

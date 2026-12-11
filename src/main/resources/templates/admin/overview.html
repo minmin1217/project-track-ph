@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Admin Overview')}"></head>
+<body>
+<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="main">
+        <div th:with="pageTitle='Admin Overview'" th:replace="~{fragments/topbar :: topbar}"></div>
+
+        <!-- Flash messages -->
+        <div class="flash-container" th:if="${param.userApproved != null}">
+            <div class="flash success">
+                ✅ User account approved and activated.
+                <button class="flash-close" type="button">×</button>
+            </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="page-toolbar">
+            <div class="page-toolbar-info">
+                <div class="eyebrow">ADMINISTRATION</div>
+                <h2>Governance control center</h2>
+                <p>Approve accounts, review submitted documents, and keep the audit trail inspection-ready.</p>
+            </div>
+            <div style="display:flex;gap:8px;">
+                <a class="primary-button" th:href="@{/admin/reports}">📊 Reports</a>
+            </div>
+        </div>
+
+        <!-- Metrics -->
+        <section class="metrics-grid">
+            <div class="metric brand">
+                <span class="metric-icon">📋</span>
+                <span>Total Projects</span>
+                <strong th:text="${projectCount}">0</strong>
+                <small>Registered in system</small>
+            </div>
+            <div class="metric warning">
+                <span class="metric-icon">👤</span>
+                <span>Pending Approvals</span>
+                <strong th:text="${pendingUsers.size()}">0</strong>
+                <small>User access requests</small>
+            </div>
+            <div class="metric danger">
+                <span class="metric-icon">📄</span>
+                <span>Pending Documents</span>
+                <strong th:text="${pendingDocuments.size()}">0</strong>
+                <small>Awaiting review decision</small>
+            </div>
+            <div class="metric success">
+                <span class="metric-icon">🔒</span>
+                <span>Security Posture</span>
+                <strong class="small-value">RBAC</strong>
+                <small>Role-based access · Audit-ready</small>
+            </div>
+        </section>
+
+        <!-- Content grid: user approvals + doc queue -->
+        <div class="content-grid">
+
+            <!-- Pending user accounts -->
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <span class="eyebrow">ACCESS CONTROL</span>
+                        <h3>Pending account requests</h3>
+                    </div>
+                    <span class="muted" th:text="${pendingUsers.size() + ' pending'}">0 pending</span>
+                </div>
+
+                <div class="stack-list" th:if="${!pendingUsers.isEmpty()}">
+                    <div class="stack-row" th:each="u : ${pendingUsers}">
+                        <div class="stack-row-info">
+                            <strong th:text="${u.fullName}">Name</strong>
+                            <span th:text="${u.email}">email@example.com</span>
+                            <small th:text="${(u.department ?: 'No department') + ' · ' + (u.agency != null ? u.agency.name : 'No agency')}">
+                                Department
+                            </small>
+                        </div>
+                        <div class="stack-row-actions">
+                            <span class="muted" style="font-size:10px;"
+                                  th:text="${#temporals.format(u.createdAt, 'MMM d')}">Date</span>
+                            <form method="post"
+                                  th:action="@{/admin/users/{id}/approve(id=${u.id})}"
+                                  style="margin:0;">
+                                <button class="mini-button approve"
+                                        type="submit"
+                                        th:id="${'approve-user-' + u.id}"
+                                        title="Approve this account">✓ Approve</button>
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="empty small" th:if="${pendingUsers.isEmpty()}">
+                    <span class="empty-icon" style="font-size:24px;">✅</span>
+                    <h3>Queue is clear</h3>
+                    <p>All account requests have been reviewed.</p>
+                </div>
+            </section>
+
+            <!-- Pending documents link directly to the project where they can be reviewed -->
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <span class="eyebrow">DOCUMENT CONTROL</span>
+                        <h3>Files awaiting review</h3>
+                    </div>
+                    <a class="text-link" th:href="@{/projects}">Open projects →</a>
+                </div>
+
+                <div class="stack-list" th:if="${!pendingDocuments.isEmpty()}">
+                    <div class="stack-row"
+                         th:each="d, stat : ${pendingDocuments}"
+                         th:if="${stat.index < 6}">
+                        <div class="stack-row-info">
+                            <strong th:text="${d.originalFilename}">document.pdf</strong>
+                            <span th:text="${d.project.title}">Project</span>
+                            <small th:text="${d.uploadedBy.fullName + ' · ' + #temporals.format(d.uploadedAt, 'MMM d, yyyy')}">meta</small>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <a class="mini-button" th:href="@{/projects/{id}(id=${d.project.id})}">Review in project →</a>
+                            <span class="status status-pending">PENDING</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="empty small" th:if="${pendingDocuments.isEmpty()}">
+                    <span class="empty-icon" style="font-size:24px;">✅</span>
+                    <h3>Queue is clear</h3>
+                    <p>No documents await a review decision.</p>
+                </div>
+
+                <div style="margin-top:14px;" th:if="${pendingDocuments.size() > 6}">
+                    <a class="secondary-button full" th:href="@{/projects}">
+                        View all <span th:text="${pendingDocuments.size()}">0</span> pending documents →
+                    </a>
+                </div>
+            </section>
+        </div>
+
+        <!-- Milestone proof submissions awaiting review -->
+        <section class="panel" style="margin-bottom:20px;">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">MILESTONE APPROVALS</span>
+                    <h3>Milestone proof awaiting decision</h3>
+                </div>
+                <a class="text-link" th:href="@{/admin/submissions}">Open milestone approvals →</a>
+            </div>
+
+            <div class="stack-list" th:if="${pendingMilestoneSubmissions != null and !pendingMilestoneSubmissions.isEmpty()}">
+                <div class="stack-row"
+                     th:each="s, stat : ${pendingMilestoneSubmissions}"
+                     th:if="${stat.index < 6}">
+                    <div class="stack-row-info">
+                        <strong th:text="${s.milestone.title}">Milestone</strong>
+                        <span th:text="${s.project.title}">Project</span>
+                        <small th:text="${s.submittedBy.fullName + ' · ' + #temporals.format(s.submittedAt, 'MMM d, yyyy HH:mm')}">meta</small>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <a class="mini-button" th:href="@{/admin/submissions}">Review proof →</a>
+                        <span class="status status-pending">PENDING</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="empty small" th:if="${pendingMilestoneSubmissions == null or pendingMilestoneSubmissions.isEmpty()}">
+                <span class="empty-icon" style="font-size:24px;">✅</span>
+                <h3>Queue is clear</h3>
+                <p>No milestone proof submissions await approval.</p>
+            </div>
+        </section>
+
+        <!-- Recent audit events -->
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">AUDIT TRAIL</span>
+                    <h3>Latest activity</h3>
+                </div>
+                <a class="text-link" th:href="@{/admin/audit}">Full audit trail →</a>
+            </div>
+
+            <div class="audit-list" th:if="${recentAudits != null and !recentAudits.isEmpty()}">
+                <div class="audit-row" th:each="a : ${recentAudits}">
+                    <span class="audit-dot"></span>
+                    <div class="audit-row-body">
+                        <strong>
+                            <span class="status status-info"
+                                  th:text="${a.action}"
+                                  style="font-size:9px;padding:2px 6px;">ACTION</span>
+                            &nbsp;<span th:text="${a.user != null ? a.user.fullName : 'System'}">User</span>
+                        </strong>
+                        <span th:text="${a.description}">Description</span>
+                    </div>
+                    <time th:text="${#temporals.format(a.createdAt, 'MMM d, HH:mm')}">time</time>
+                </div>
+            </div>
+
+            <div class="empty small" th:if="${recentAudits == null or recentAudits.isEmpty()}">
+                <h3>No audit events yet</h3>
+                <p>Activity will be recorded as users interact with the system.</p>
+            </div>
+        </section>
+
+        <!-- Quick links -->
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">QUICK LINKS</span>
+                    <h3>Administrative tools</h3>
+                </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+                <a class="watch-card" th:href="@{/projects}" style="text-decoration:none;">
+                    <div class="watch-card-icon">📄</div>
+                    <div class="watch-card-info">
+                        <strong th:text="${pendingDocuments.size()}">0</strong>
+                        <span>Docs to review</span>
+                    </div>
+                </a>
+                <a class="watch-card" th:href="@{/admin/audit}" style="text-decoration:none;">
+                    <div class="watch-card-icon">🔍</div>
+                    <div class="watch-card-info">
+                        <strong>—</strong>
+                        <span>Audit trail</span>
+                    </div>
+                </a>
+                <a class="watch-card" th:href="@{/admin/reports}" style="text-decoration:none;">
+                    <div class="watch-card-icon">📊</div>
+                    <div class="watch-card-info">
+                        <strong>—</strong>
+                        <span>Reports</span>
+                    </div>
+                </a>
+                <a class="watch-card" th:href="@{/projects}" style="text-decoration:none;">
+                    <div class="watch-card-icon">📋</div>
+                    <div class="watch-card-info">
+                        <strong th:text="${projectCount}">0</strong>
+                        <span>All projects</span>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

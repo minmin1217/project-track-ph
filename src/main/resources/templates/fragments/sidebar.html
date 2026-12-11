@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside class="sidebar" id="app-sidebar" th:fragment="sidebar">
+    <div class="sidebar-inner">
+
+        <!-- Brand -->
+        <div class="brand">
+            <div class="brand-mark">PT</div>
+            <div class="brand-text">
+                <strong>Project Track PH</strong>
+                <span>Documentation &amp; Compliance</span>
+            </div>
+        </div>
+
+        <!-- Main Navigation -->
+        <nav aria-label="Main navigation">
+            <div class="nav-section-label">Workspace</div>
+
+            <a th:href="@{/dashboard}" class="nav-item" id="nav-dashboard">
+                <span class="nav-icon">⬡</span> Dashboard
+            </a>
+            <a th:href="@{/projects}" class="nav-item" id="nav-projects">
+                <span class="nav-icon">📋</span> Projects
+            </a>
+            <a th:if="${currentUser != null and currentUser.role.name() == 'USER'}"
+               th:href="@{/submissions}" class="nav-item" id="nav-submissions">
+                <span class="nav-icon">📤</span> Submissions
+            </a>
+            <a th:href="@{/notifications}" class="nav-item" id="nav-notifications">
+                <span class="nav-icon">🔔</span> Notifications
+                <span class="notif-badge" style="position:static;background:var(--danger);color:#fff;border-radius:99px;min-width:18px;height:18px;font-size:9px;font-weight:800;display:inline-grid;place-items:center;padding:0 5px;margin-left:auto;"
+                      th:text="${unreadCount != null and unreadCount > 0 ? unreadCount : ''}"
+                      th:if="${unreadCount != null and unreadCount > 0}">0</span>
+            </a>
+            <a th:href="@{/profile}" class="nav-item" id="nav-profile">
+                <span class="nav-icon">👤</span> My Profile
+            </a>
+
+            <!-- Admin Section -->
+            <div th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}">
+                <div class="nav-section-label" style="margin-top:8px;">Administration</div>
+                <a th:href="@{/admin/overview}" class="nav-item" id="nav-admin-overview">
+                    <span class="nav-icon">⚙️</span> Control Center
+                </a>
+                <a th:href="@{/admin/submissions}" class="nav-item" id="nav-admin-submissions">
+                    <span class="nav-icon">✅</span> Milestone Approvals
+                </a>
+                <a th:href="@{/admin/users}" class="nav-item" id="nav-admin-users">
+                    <span class="nav-icon">👥</span> User Management
+                </a>
+                <a th:href="@{/admin/agencies}" class="nav-item" id="nav-admin-agencies">
+                    <span class="nav-icon">🏛️</span> Agencies
+                </a>
+                <a th:href="@{/admin/audit}" class="nav-item" id="nav-admin-audit">
+                    <span class="nav-icon">🔍</span> Audit Trail
+                </a>
+                <a th:href="@{/admin/reports}" class="nav-item" id="nav-admin-reports">
+                    <span class="nav-icon">📊</span> Reports
+                </a>
+            </div>
+        </nav>
+
+        <!-- Sidebar Footer -->
+        <div class="sidebar-footer">
+            <div class="tiny">🔒 Role-based access control</div>
+            <div class="tiny">Audit-ready · Secure workspace</div>
+        </div>
+    </div>
+</aside>
+</body>
+</html>

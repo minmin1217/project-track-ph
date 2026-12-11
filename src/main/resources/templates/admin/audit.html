@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Audit Trail')}"></head>
+<body><div class="app-shell"><div th:replace="~{fragments/sidebar :: sidebar}"></div><main class="main">
+<div th:with="pageTitle='Audit Trail'" th:replace="~{fragments/topbar :: topbar}"></div>
+<div class="page-toolbar"><div><div class="eyebrow">TRANSPARENCY &amp; ACCOUNTABILITY</div><h2>Tamper-resistant activity history</h2><p class="muted">User identity, action, timestamp, affected entity, and source IP are retained for oversight.</p></div></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Description</th><th>Entity</th><th>IP</th></tr></thead><tbody><tr th:each="a : ${audits}"><td th:text="${#temporals.format(a.createdAt,'MMM d, yyyy HH:mm:ss')}">time</td><td th:text="${a.user != null ? a.user.email : 'SYSTEM'}">user</td><td><span class="status status-info" th:text="${a.action}">ACTION</span></td><td th:text="${a.description}">description</td><td th:text="${a.entityType != null ? a.entityType + ' #' + a.entityId : '—'}">entity</td><td th:text="${a.ipAddress != null ? a.ipAddress : '—'}">ip</td></tr></tbody></table></div><div class="empty small" th:if="${audits.isEmpty()}"><h3>No audit events yet</h3><p>Activity will appear here as users interact with the system.</p></div></section>
+</main></div></body></html>

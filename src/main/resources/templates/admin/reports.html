@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Reports')}"></head>
+<body><div class="app-shell"><div th:replace="~{fragments/sidebar :: sidebar}"></div><main class="main">
+<div th:with="pageTitle='Compliance Reports'" th:replace="~{fragments/topbar :: topbar}"></div>
+<div class="page-toolbar"><div><div class="eyebrow">DECISION SUPPORT</div><h2>Compliance &amp; governance report</h2><p class="muted">A compact, exportable snapshot for management review and audit preparation.</p></div><a class="primary-button" th:href="@{/admin/reports.csv}">Download CSV</a></div>
+<section class="metrics-grid"><div class="metric"><span>Total projects</span><strong th:text="${summary.totalProjects}">0</strong></div><div class="metric"><span>At-risk projects</span><strong th:text="${summary.atRiskProjects}">0</strong></div><div class="metric"><span>Pending documents</span><strong th:text="${summary.pendingDocuments}">0</strong></div><div class="metric"><span>Overdue requirements</span><strong th:text="${summary.overdueRequirements}">0</strong></div></section>
+<section class="panel"><div class="panel-heading"><div><span class="eyebrow">STATUS SNAPSHOT</span><h3>Core indicators</h3></div></div><div class="report-grid"><div class="report-row"><span>Completed projects</span><strong th:text="${summary.completedProjects}">0</strong></div><div class="report-row"><span>Active projects</span><strong th:text="${summary.activeProjects}">0</strong></div><div class="report-row"><span>Approved documents</span><strong th:text="${summary.approvedDocuments}">0</strong></div><div class="report-row"><span>Rejected documents</span><strong th:text="${summary.rejectedDocuments}">0</strong></div><div class="report-row"><span>Pending requirements</span><strong th:text="${summary.pendingRequirements}">0</strong></div><div class="report-row"><span>Compliant requirements</span><strong th:text="${summary.compliantRequirements}">0</strong></div><div class="report-row"><span>Audit events (30 days)</span><strong th:text="${auditCount}">0</strong></div></div></section>
+<section class="panel">
+    <div class="panel-heading"><div><span class="eyebrow">PROJECT CHECKLISTS</span><h3>Compliance requirements</h3><p class="muted">Preset requirements are generated from the worker compliance standard; custom project requirements appear here too.</p></div></div>
+    <div class="empty small" th:if="${complianceRequirements.isEmpty()}"><h3>No compliance requirements yet</h3><p>Create a preset project to generate its checklist automatically.</p></div>
+    <div class="table-wrap" th:if="${!complianceRequirements.isEmpty()}">
+        <table><thead><tr><th>Project / agency</th><th>Requirement</th><th>Accepted document</th><th>Due date</th><th>Level</th><th>Status</th></tr></thead>
+            <tbody><tr th:each="r : ${complianceRequirements}">
+                <td><a class="strong-link" th:href="@{/projects/{id}(id=${r.projectId})}" th:text="${r.projectTitle}">Project</a><div class="muted" th:text="${r.agencyName}">Agency</div></td>
+                <td><strong th:text="${r.name}">Requirement</strong><div class="muted" th:text="${r.notes}">Scope and source</div><div class="muted" th:text="${r.description}">Description</div></td>
+                <td th:text="${r.requiredDocumentType}">PDF</td><td th:text="${r.dueDate}">Due date</td>
+                <td><span class="status" th:classappend="${r.mandatory ? ' status-active' : ' status-draft'}" th:text="${r.mandatory ? 'Mandatory' : 'Conditional'}">Mandatory</span></td>
+                <td><span class="status" th:classappend="${r.status != null ? ' status-' + #strings.toLowerCase(r.status) : ''}" th:text="${r.status}">PENDING</span></td>
+            </tr></tbody>
+        </table>
+    </div>
+</section>
+</main></div></body></html>

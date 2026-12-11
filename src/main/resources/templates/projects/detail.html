@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Project Detail')}"></head>
+<body>
+<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="main">
+        <div th:with="pageTitle='Project Detail'" th:replace="~{fragments/topbar :: topbar}"></div>
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a th:href="@{/projects}">Projects</a>
+            <span class="breadcrumb-sep">›</span>
+            <span th:text="${project.title}">Project</span>
+        </nav>
+
+        <!-- Flash messages -->
+        <div class="flash-container" th:if="${successMsg != null or created == true or param.milestoneAdded != null or param.requirementAdded != null or param.statusUpdated != null or documentReviewed == true or milestoneSubmitted == true or milestoneReviewed == true}">
+            <div class="flash success" th:if="${created == true and notifiedUsers != null and notifiedUsers > 0}">
+                Project created. <span th:text="${notifiedUsers}">1</span> agency user(s) were notified.
+                <button class="flash-close" type="button">&times;</button>
+            </div>
+            <div class="flash error" th:if="${created == true and (notifiedUsers == null or notifiedUsers == 0)}">
+                Project created, but no active approved users are assigned to this agency, so nobody was notified.
+                <button class="flash-close" type="button">&times;</button>
+            </div>
+            <div class="flash success" th:if="${documentReviewed == true}">
+                Document decision saved. <button class="flash-close" type="button">&times;</button>
+            </div>
+            <div class="flash success" th:if="${milestoneSubmitted == true}">
+                ✅ Milestone proof submitted for administrator approval. <button class="flash-close" type="button">&times;</button>
+            </div>
+            <div class="flash success" th:if="${milestoneReviewed == true}">
+                ✅ Milestone submission decision saved. <button class="flash-close" type="button">&times;</button>
+            </div>
+            <div class="flash success" th:if="${param.milestoneAdded != null}">
+                ✅ Milestone added successfully. <button class="flash-close" type="button">×</button>
+            </div>
+            <div class="flash success" th:if="${param.requirementAdded != null}">
+                ✅ Compliance requirement added. <button class="flash-close" type="button">×</button>
+            </div>
+            <div class="flash success" th:if="${param.statusUpdated != null}">
+                ✅ Project status updated. <button class="flash-close" type="button">×</button>
+            </div>
+            <div class="flash success" th:if="${successMsg != null}">
+                ✅ <span th:text="${successMsg}"></span> <button class="flash-close" type="button">×</button>
+            </div>
+        </div>
+
+        <!-- Detail head -->
+        <div class="detail-head">
+            <div class="detail-head-info">
+                <div class="eyebrow" th:text="${project.agency != null ? project.agency.name : 'AGENCY'}">AGENCY</div>
+                <h2 th:text="${project.title}">Project Title</h2>
+                <div class="detail-head-badges">
+                    <span class="status status-info" th:if="${project.category != null and !project.category.isBlank()}" th:text="${project.category}">Category</span>
+                    <span class="status"
+                          th:classappend="${project.status != null ? ' status-' + #strings.toLowerCase(project.status) : ''}"
+                          th:text="${project.status}">ACTIVE</span>
+                    <span class="priority-badge"
+                          th:data-priority="${project.priority}"
+                          th:text="${project.priority != null ? project.priority : 'NORMAL'}">NORMAL</span>
+                    <span class="muted">Started <strong th:text="${project.startDate != null ? project.startDate : '—'}">date</strong></span>
+                </div>
+                <p th:text="${project.description}">Description</p>
+            </div>
+            <div class="detail-actions"
+                 th:if="${canManage}">
+                <a class="secondary-button" th:href="@{/projects/{id}/edit(id=${project.id})}">✏ Edit project</a>
+            </div>
+        </div>
+
+        <!-- Metrics -->
+        <section class="metrics-grid" style="margin-bottom:24px;">
+            <div class="metric brand">
+                <span class="metric-icon">📊</span>
+                <span>Project Progress</span>
+                <strong th:text="${(progress != null ? progress : 0) + '%'}">0%</strong>
+                <div class="progress-track" style="margin-top:8px;">
+                    <span class="progress-fill" th:style="${'width:' + (progress != null ? progress : 0) + '%'}"></span>
+                </div>
+            </div>
+            <div class="metric">
+                <span class="metric-icon">📅</span>
+                <span>Target Date</span>
+                <strong class="small-value" th:text="${project.targetDate != null ? project.targetDate : '—'}">Date</strong>
+                <small th:if="${project.targetDate != null}"
+                       th:text="${project.targetDate.isBefore(T(java.time.LocalDate).now()) ? '⚠ Past target' : 'On schedule'}">Status</small>
+                <small th:if="${project.targetDate == null}">No deadline set</small>
+            </div>
+            <div class="metric">
+                <span class="metric-icon">📋</span>
+                <span>Requirements</span>
+                <strong th:text="${requirements != null ? requirements.size() : 0}">0</strong>
+                <small>Total compliance items</small>
+            </div>
+            <div class="metric">
+                <span class="metric-icon">📄</span>
+                <span>Documents</span>
+                <strong th:text="${documents != null ? documents.size() : 0}">0</strong>
+                <small>Total uploaded files</small>
+            </div>
+        </section>
+
+        <!-- Milestones -->
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">MILESTONES</span>
+                    <h3>Project timeline</h3>
+                </div>
+                <span class="muted" th:text="${(milestones != null ? milestones.size() : 0) + ' milestone(s)'}"></span>
+            </div>
+
+            <div class="milestone-lock-note" th:if="${milestonesUnlocked == false}" style="margin-bottom:14px;">
+                🔒 <strong>Milestones are locked:</strong> At least 1 applicant must have all submitted files approved by an administrator before the first milestone can start.
+            </div>
+
+            <div class="timeline" th:if="${milestones != null and !milestones.isEmpty()}">
+                <div class="timeline-row"
+                     th:each="m, mStat : ${milestones}"
+                     th:with="isLocked=${milestoneLocked != null and milestoneLocked[m.id] == true}, subs=${milestoneSubmissions != null ? milestoneSubmissions[m.id] : null}, hasPending=${milestonePendingSubmission != null and milestonePendingSubmission[m.id] == true}"
+                     th:classappend="${isLocked ? ' is-locked' : ''}">
+                    <div class="timeline-marker-wrap" style="padding-top:4px;">
+                        <div class="timeline-marker"
+                             th:classappend="${isLocked ? ' locked' : (m.status != null and m.status.name() == 'COMPLETED' ? ' completed' : (m.dueDate != null and m.dueDate.isBefore(T(java.time.LocalDate).now()) and (m.status == null or m.status.name() != 'COMPLETED') ? ' overdue' : ' pending'))}">
+                        </div>
+                    </div>
+                    <div class="timeline-body">
+                        <div class="timeline-title">
+                            <span class="milestone-step-badge" th:text="${'Step ' + mStat.count}">Step 1</span>
+                            <strong th:text="${m.title}">Milestone</strong>
+                            <span class="status status-locked" th:if="${isLocked}">🔒 LOCKED</span>
+                            <span class="status"
+                                  th:if="${!isLocked}"
+                                  th:classappend="${m.status != null ? ' status-' + #strings.toLowerCase(m.status) : ''}"
+                                  th:text="${m.status}">PENDING</span>
+                        </div>
+                        <p class="muted" th:text="${m.description}">Description</p>
+                        <div class="timeline-meta">
+                            <span>📅 Due <strong th:text="${m.dueDate != null ? m.dueDate : '—'}">date</strong></span>
+                        </div>
+
+                        <div class="milestone-lock-note" th:if="${isLocked}">
+                            <span th:if="${milestonesUnlocked == false and mStat.first}">🔒 Locked until at least 1 applicant has all submitted files approved by an administrator.</span>
+                            <span th:if="${milestonesUnlocked != false or !mStat.first}">🔒 Locked until the previous milestone is completed and approved.</span>
+                        </div>
+
+                        <!-- Update milestone form (owner/admin, only when unlocked) -->
+                        <form class="milestone-update-form"
+                              th:if="${canManage and !isLocked}"
+                              th:action="@{/projects/milestones/{id}(id=${m.id})}"
+                              method="post">
+                            <select name="status" title="Milestone status">
+                                <option th:each="s : ${milestoneStatuses}"
+                                        th:value="${s}"
+                                        th:selected="${s == m.status}"
+                                        th:text="${s}">PENDING</option>
+                            </select>
+                            <button class="mini-button" type="submit">Update</button>
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        </form>
+
+                        <!-- User proof submission form (unlocked, not yet completed, no pending review) -->
+                        <div class="submission-form-box"
+                             th:if="${currentUser.role.name() == 'USER' and !isLocked and m.status.name() != 'COMPLETED' and !hasPending}">
+                            <div class="submission-form-title">📤 Submit milestone proof (message, images &amp; files)</div>
+                            <form class="submission-form-grid"
+                                  th:action="@{/projects/{id}/milestones/{milestoneId}/submissions(id=${project.id},milestoneId=${m.id})}"
+                                  method="post"
+                                  enctype="multipart/form-data">
+                                <label class="span-2">
+                                    Progress message / proof description
+                                    <textarea name="message" rows="2" maxlength="3000"
+                                              placeholder="Describe what was accomplished in this milestone…"></textarea>
+                                </label>
+                                <label>
+                                    Proof images <span class="hint">(PNG, JPG, GIF, WEBP)</span>
+                                    <input type="file" name="images" multiple accept=".png,.jpg,.jpeg,.gif,.webp,image/*">
+                                </label>
+                                <label>
+                                    Proof files <span class="hint">(PDF, DOC/X, XLS/X, CSV, TXT)</span>
+                                    <input type="file" name="files" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg">
+                                </label>
+                                <div class="span-2">
+                                    <button class="primary-button" type="submit">Submit proof for approval</button>
+                                </div>
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            </form>
+                        </div>
+
+                        <div class="highlight-row"
+                             style="margin-top:10px;margin-bottom:0;"
+                             th:if="${currentUser.role.name() == 'USER' and !isLocked and hasPending}">
+                            ⏳ Proof submitted and awaiting administrator approval.
+                        </div>
+
+                        <!-- Proof submissions & admin approval list -->
+                        <div class="submission-list" th:if="${subs != null and !subs.isEmpty()}">
+                            <article class="submission-card" th:each="sub : ${subs}">
+                                <div class="submission-card-head">
+                                    <div>
+                                        <strong th:text="${sub.submittedBy != null ? sub.submittedBy.fullName : 'User'}">User</strong>
+                                        <span class="muted" style="font-size:11px;margin-left:6px;"
+                                              th:text="${#temporals.format(sub.submittedAt, 'MMM d, yyyy HH:mm')}">Date</span>
+                                    </div>
+                                    <span class="status"
+                                          th:classappend="${' status-' + #strings.toLowerCase(sub.status)}"
+                                          th:text="${sub.status}">PENDING</span>
+                                </div>
+
+                                <p class="submission-message" th:if="${sub.message != null and !sub.message.isBlank()}"
+                                   th:text="${sub.message}"></p>
+
+                                <div class="submission-proof-grid" th:if="${sub.files != null and !sub.files.isEmpty()}">
+                                    <th:block th:each="f : ${sub.files}">
+                                        <a class="proof-thumb-link"
+                                           th:if="${f.image}"
+                                           th:href="@{/milestones/submissions/files/{fileId}/view(fileId=${f.id})}"
+                                           target="_blank" rel="noopener noreferrer"
+                                           th:title="${'View image: ' + f.originalFilename}">
+                                            <img class="proof-thumb"
+                                                 th:src="@{/milestones/submissions/files/{fileId}/view(fileId=${f.id})}"
+                                                 th:alt="${f.originalFilename}">
+                                            <span th:text="${f.originalFilename}">image.png</span>
+                                        </a>
+                                        <div class="proof-file-chip" th:if="${!f.image}">
+                                            <span>📎</span>
+                                            <span th:text="${f.originalFilename}">file.pdf</span>
+                                            <a class="text-link"
+                                               th:href="@{/milestones/submissions/files/{fileId}/view(fileId=${f.id})}"
+                                               target="_blank" rel="noopener noreferrer">View</a>
+                                            <a class="text-link"
+                                               th:href="@{/milestones/submissions/files/{fileId}/download(fileId=${f.id})}">Download</a>
+                                        </div>
+                                    </th:block>
+                                </div>
+
+                                <div class="muted" th:if="${sub.reviewComment != null and !sub.reviewComment.isBlank()}"
+                                     th:text="${'Admin note: ' + sub.reviewComment}">Admin note</div>
+
+                                <!-- Admin Approve / Reject controls -->
+                                <form class="project-document-review"
+                                      th:if="${currentUser.role.name() == 'ADMIN' and sub.status.name() == 'PENDING'}"
+                                      th:action="@{/projects/{id}/milestones/submissions/{submissionId}/review(id=${project.id},submissionId=${sub.id})}"
+                                      method="post">
+                                    <input name="comment" maxlength="1500" aria-label="Milestone review note" placeholder="Optional review note">
+                                    <div>
+                                        <button class="mini-button approve" type="submit" name="status" value="APPROVED">✓ Approve</button>
+                                        <button class="mini-button reject" type="submit" name="status" value="REJECTED">✕ Reject</button>
+                                    </div>
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                </form>
+                            </article>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="empty small" th:if="${milestones == null or milestones.isEmpty()}">
+                <h3>No milestones yet</h3>
+                <p>Add milestones to track important project dates and statuses.</p>
+            </div>
+
+            <!-- Add milestone form -->
+            <div class="inline-form"
+                 th:if="${canManage}"
+                 style="margin-top:18px;">
+                <details>
+                    <summary class="mini-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                        ＋ Add milestone
+                    </summary>
+                    <form th:action="@{/projects/{id}/milestones(id=${project.id})}"
+                          method="post"
+                          class="panel-lite form-grid"
+                          style="margin-top:12px;">
+                        <label>
+                            Milestone title
+                            <input name="title" required maxlength="200" placeholder="e.g. Document submission">
+                        </label>
+                        <label>
+                            Due date
+                            <input name="dueDate" type="date" required>
+                        </label>
+                        <label class="span-2">
+                            Description
+                            <textarea name="description" rows="2" placeholder="Describe this milestone…"></textarea>
+                        </label>
+                        <div class="form-footer">
+                            <button class="secondary-button" type="submit">＋ Add milestone</button>
+                        </div>
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    </form>
+                </details>
+            </div>
+        </section>
+
+        <!-- Main content: requirements + project control -->
+        <div class="content-grid">
+
+            <!-- Compliance checklist -->
+            <section class="panel wide">
+                <div class="panel-heading">
+                    <div>
+                        <span class="eyebrow">COMPLIANCE CHECKLIST</span>
+                        <h3>Requirements</h3>
+                    </div>
+                    <span class="muted" th:text="${requirements.size() + ' key requirements'}">5 key requirements</span>
+                </div>
+
+                <div class="requirement-list" th:if="${requirements != null and !requirements.isEmpty()}">
+                    <details class="requirement-row" th:each="r : ${requirements}">
+                        <summary class="requirement-summary">
+                            <strong th:text="${r.name}">Requirement</strong>
+                            <span class="status"
+                                  th:classappend="${r.status != null ? ' status-' + #strings.toLowerCase(r.status) : ''}"
+                                  th:text="${r.status}">PENDING</span>
+                        </summary>
+                        <div class="requirement-row-info">
+                            <p th:text="${r.description}">Description</p>
+                            <small th:if="${r.notes != null and !r.notes.isBlank()}" th:text="${r.notes}">Scope and source</small>
+                            <small class="requirement-file-type" th:text="${'Accepted document: ' + r.requiredDocumentType}">Accepted document: PDF</small>
+                        </div>
+                    </details>
+                </div>
+
+                <div class="empty small" th:if="${requirements == null or requirements.isEmpty()}">
+                    <h3>No requirements yet</h3>
+                    <p>Add a compliance requirement to start the checklist.</p>
+                </div>
+
+                <p class="hint" th:if="${project.presetId != null and !project.presetId.isBlank()}"
+                   th:text="${'Worker checklist generated automatically from preset ' + project.presetId + '. The source workbook is marked draft for approval.'}">Preset checklist</p>
+
+                <!-- Add requirement form (owner/admin) -->
+                <div class="inline-form"
+                     th:if="${canManage and (project.presetId == null or project.presetId.isBlank())}"
+                     style="margin-top:18px;">
+                    <details th:open="${param.requirementAdded != null}">
+                        <summary class="mini-button" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                            ＋ Add compliance requirement
+                        </summary>
+                        <form th:action="@{/projects/{id}/requirements(id=${project.id})}"
+                              method="post"
+                              class="panel-lite form-grid"
+                              style="margin-top:12px;">
+                            <label>
+                                Requirement name
+                                <input name="name" required maxlength="200" placeholder="e.g. Project Summary Report">
+                            </label>
+                            <label>
+                                Required document type
+                                <input name="requiredDocumentType"
+                                       placeholder="PDF, DOCX, XLSX…"
+                                       required
+                                       maxlength="120">
+                            </label>
+                            <label>
+                                Due date
+                                <input name="dueDate" type="date" required>
+                            </label>
+                            <label>
+                                Expiry date <span class="hint">(optional)</span>
+                                <input name="expiryDate" type="date">
+                            </label>
+                            <label class="span-2">
+                                Description
+                                <textarea name="description" rows="3" required
+                                          placeholder="Describe what must be submitted and why…"></textarea>
+                            </label>
+                            <label class="span-2">
+                                Notes <span class="hint">(optional)</span>
+                                <textarea name="notes" rows="2"
+                                          placeholder="Additional instructions or guidance…"></textarea>
+                            </label>
+                            <div class="form-footer">
+                                <button class="secondary-button" type="submit">＋ Add requirement</button>
+                            </div>
+                            <input type="hidden" name="mandatory" value="true">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        </form>
+                    </details>
+                </div>
+            </section>
+
+            <!-- Project control panel -->
+            <div>
+                <section class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="eyebrow">PROJECT CONTROL</span>
+                            <h3>Schedule &amp; status</h3>
+                        </div>
+                    </div>
+
+                    <div class="detail-list">
+                        <div class="detail-list-row">
+                            <span class="detail-label">Status</span>
+                            <span class="detail-value">
+                                <span class="status"
+                                      th:classappend="${project.status != null ? ' status-' + #strings.toLowerCase(project.status) : ''}"
+                                      th:text="${project.status}">ACTIVE</span>
+                            </span>
+                        </div>
+                        <div class="detail-list-row">
+                            <span class="detail-label">Priority</span>
+                            <span class="detail-value">
+                                <span class="priority-badge"
+                                      th:data-priority="${project.priority}"
+                                      th:text="${project.priority != null ? project.priority : 'NORMAL'}">NORMAL</span>
+                            </span>
+                        </div>
+                        <div class="detail-list-row">
+                            <span class="detail-label">Start date</span>
+                            <span class="detail-value" th:text="${project.startDate != null ? project.startDate : '—'}">date</span>
+                        </div>
+                        <div class="detail-list-row">
+                            <span class="detail-label">Target date</span>
+                            <span class="detail-value" th:text="${project.targetDate != null ? project.targetDate : '—'}">date</span>
+                        </div>
+                        <div class="detail-list-row">
+                            <span class="detail-label">Project owner</span>
+                            <span class="detail-value" th:text="${project.owner != null ? project.owner.fullName : 'Unassigned'}">User</span>
+                        </div>
+                        <div class="detail-list-row">
+                            <span class="detail-label">Agency</span>
+                            <span class="detail-value" th:text="${project.agency != null ? project.agency.name : 'No agency'}">Agency</span>
+                        </div>
+                        <div class="detail-list-row" th:if="${project.implementationScope != null and !project.implementationScope.isBlank()}">
+                            <span class="detail-label">Scope</span>
+                            <span class="detail-value" th:text="${project.implementationScope}">Scope</span>
+                        </div>
+                        <div class="detail-list-row">
+                            <span class="detail-label">Created</span>
+                            <span class="detail-value"
+                                  th:text="${project.createdAt != null ? #temporals.format(project.createdAt, 'MMM d, yyyy') : '—'}">Date</span>
+                        </div>
+                    </div>
+
+                    <!-- Change status form -->
+                    <form class="stack-form"
+                          th:action="@{/projects/{id}/status(id=${project.id})}"
+                          method="post"
+                          th:if="${canManage}"
+                          style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line-2);">
+                        <label>
+                            Update status
+                            <select name="status" id="status-select">
+                                <option th:each="s : ${statuses}"
+                                        th:value="${s}"
+                                        th:selected="${s == project.status}"
+                                        th:text="${s}">STATUS</option>
+                            </select>
+                        </label>
+                        <button class="secondary-button" type="submit" id="update-status-btn">Update status</button>
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    </form>
+                </section>
+            </div>
+        </div>
+
+        <!-- Document repository -->
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">DOCUMENT CONTROL</span>
+                    <h3>Repository &amp; review history</h3>
+                </div>
+                <span class="muted" th:text="${(documents != null ? documents.size() : 0) + ' file(s) uploaded'}"></span>
+            </div>
+
+            <!-- Upload form -->
+            <div class="upload-box" th:if="${currentUser.role.name() == 'USER'}">
+                <div class="upload-box-title">📤 Upload a document for review</div>
+                <form class="upload-box-grid"
+                      th:action="@{/documents/upload}"
+                      method="post"
+                      enctype="multipart/form-data"
+                      id="document-upload-form">
+                    <input type="hidden" name="projectId" th:value="${project.id}">
+                    <label>
+                        Link to requirement
+                        <select name="requirementId" id="requirement-select">
+                            <option value="">General document</option>
+                            <option th:each="r : ${requirements}"
+                                    th:value="${r.id}"
+                                    th:disabled="${lockedRequirementIds.contains(r.id)}"
+                                    th:text="${r.name + (lockedRequirementIds.contains(r.id) ? ' · locked' : (rejectedRequirementIds != null and rejectedRequirementIds.contains(r.id) ? ' · rejected (re-upload)' : ''))}">Requirement</option>
+                        </select>
+                    </label>
+                    <label>
+                        File
+                        <input type="file"
+                               name="file"
+                               id="doc-file-input"
+                               required
+                               accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.txt">
+                    </label>
+                    <label>
+                        Document expiry <span class="hint">(optional)</span>
+                        <input type="date" name="expiryDate" id="doc-expiry">
+                    </label>
+                    <button class="primary-button" type="submit" id="upload-btn">Upload for review</button>
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                </form>
+                <div class="upload-info">Accepted formats: PDF, DOC, DOCX, XLS, XLSX, CSV, PNG, JPG, TXT · Max size: 100 MB. Approved or pending requirement submissions are locked; rejected requirements can be re-uploaded.</div>
+            </div>
+            <p class="muted" th:if="${currentUser.role.name() == 'ADMIN'}">Users submit project documents here. Administrators can open files and approve or reject each submission below.</p>
+
+            <!-- Document table -->
+            <div class="table-wrap" th:if="${documents != null and !documents.isEmpty()}">
+                <table id="documents-table">
+                    <thead>
+                        <tr>
+                            <th>File</th>
+                            <th>Requirement</th>
+                            <th>Ver.</th>
+                            <th>Status</th>
+                            <th>Uploaded by</th>
+                            <th>Uploaded</th>
+                            <th>Expires</th>
+                            <th></th>
+                            <th th:if="${currentUser.role.name() == 'ADMIN'}">Review</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="d : ${documents}"
+                            th:data-status="${d.status}">
+                            <td>
+                                <strong th:text="${d.originalFilename}">document.pdf</strong>
+                                <div class="muted">
+                                    <span th:text="${d.contentType}">type</span> ·
+                                    <span th:text="${(d.fileSize / 1024) + ' KB'}">size</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span th:if="${d.requirement != null}"
+                                      th:text="${d.requirement.name}">Requirement</span>
+                                <span class="muted" th:if="${d.requirement == null}">General</span>
+                            </td>
+                            <td>
+                                <span class="status status-info"
+                                      th:text="'v' + d.version"
+                                      style="font-size:9px;">v1</span>
+                            </td>
+                            <td>
+                                <span class="status"
+                                      th:classappend="${d.status != null ? ' status-' + #strings.toLowerCase(d.status) : ''}"
+                                      th:text="${d.status}">PENDING</span>
+                                <div class="muted" th:if="${d.status != null and d.status.name() == 'REJECTED' and d.requirement != null}">↻ Rejected — re-upload enabled</div>
+                                <div class="muted" th:if="${d.status == null or d.status.name() != 'REJECTED' or d.requirement == null}">🔒 Locked after submission</div>
+                                <div class="muted" th:if="${d.reviewComment != null and !d.reviewComment.isBlank()}"
+                                     th:text="${d.reviewComment}" style="max-width:200px;"></div>
+                            </td>
+                            <td th:text="${d.uploadedBy != null ? d.uploadedBy.fullName : 'System'}">Uploader</td>
+                            <td th:text="${d.uploadedAt != null ? #temporals.format(d.uploadedAt, 'MMM d, yyyy') : '—'}">Date</td>
+                            <td>
+                                <span th:if="${d.expiryDate != null}"
+                                      th:text="${d.expiryDate}"
+                                      th:classappend="${d.expiryDate.isBefore(T(java.time.LocalDate).now()) ? ' muted' : ''}">date</span>
+                                <span class="muted" th:if="${d.expiryDate == null}">—</span>
+                            </td>
+                            <td>
+                                <a class="mini-button"
+                                   th:if="${currentUser.role.name() == 'ADMIN'}"
+                                   th:href="@{/documents/{id}/view(id=${d.id})}"
+                                   target="_blank" rel="noopener noreferrer"
+                                   title="Open the full file in a new tab">👁 View full</a>
+                                <a class="mini-button"
+                                   th:href="@{/documents/{id}/download(id=${d.id})}"
+                                   title="Download this file">⬇ Download</a>
+                            </td>
+                            <td th:if="${currentUser.role.name() == 'ADMIN'}">
+                                <form class="project-document-review" method="post"
+                                      th:if="${d.status.name() == 'PENDING'}"
+                                      th:action="@{/projects/{id}/documents/{documentId}/review(id=${project.id},documentId=${d.id})}">
+                                    <input name="comment" maxlength="1500" aria-label="Review note" placeholder="Optional note">
+                                    <div>
+                                        <button class="mini-button approve" type="submit" name="status" value="APPROVED">✓ Approve</button>
+                                        <button class="mini-button reject" type="submit" name="status" value="REJECTED">✕ Reject</button>
+                                    </div>
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                </form>
+                                <span class="muted" th:if="${d.status.name() != 'PENDING'}">Decision saved</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="empty small" th:if="${documents == null or documents.isEmpty()}">
+                <h3>No documents uploaded</h3>
+                <p>Upload the first compliance document using the form above.</p>
+            </div>
+        </section>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Projects')}"></head>
+<body>
+<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="main">
+        <div th:with="pageTitle='Projects'" th:replace="~{fragments/topbar :: topbar}"></div>
+
+        <!-- Flash messages -->
+        <div class="flash-container" th:if="${successMsg != null}">
+            <div class="flash success">
+                ✅ <span th:text="${successMsg}"></span>
+                <button class="flash-close" type="button">×</button>
+            </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="page-toolbar">
+            <div class="page-toolbar-info">
+                <div class="eyebrow">PROJECT REGISTER</div>
+                <h2>All project summaries</h2>
+                <p>Centralized project information tied to compliance requirements and document submissions.</p>
+            </div>
+            <a class="primary-button" th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}"
+               th:href="@{/projects/new}" id="new-project-btn">＋ New Project</a>
+        </div>
+
+        <!-- Search and filter bar -->
+        <form class="search-filter-bar" method="get" th:action="@{/projects}" id="project-search-form">
+            <input name="q"
+                   th:value="${q}"
+                   placeholder="Search project title, agency, or description…"
+                   id="project-search-input"
+                   autocomplete="off">
+            <select name="status" id="status-filter">
+                <option value="">All statuses</option>
+                <option value="DRAFT"      th:selected="${status == 'DRAFT'}">Draft</option>
+                <option value="ACTIVE"     th:selected="${status == 'ACTIVE'}">Active</option>
+                <option value="ON_HOLD"    th:selected="${status == 'ON_HOLD'}">On Hold</option>
+                <option value="AT_RISK"    th:selected="${status == 'AT_RISK'}">At Risk</option>
+                <option value="COMPLETED"  th:selected="${status == 'COMPLETED'}">Completed</option>
+            </select>
+            <select name="priority" id="priority-filter">
+                <option value="">All priorities</option>
+                <option value="CRITICAL"   th:selected="${priority == 'CRITICAL'}">Critical</option>
+                <option value="HIGH"       th:selected="${priority == 'HIGH'}">High</option>
+                <option value="NORMAL"     th:selected="${priority == 'NORMAL'}">Normal</option>
+                <option value="LOW"        th:selected="${priority == 'LOW'}">Low</option>
+            </select>
+            <button class="secondary-button" type="submit">Search</button>
+            <a class="ghost-button" th:href="@{/projects}">Clear</a>
+        </form>
+
+        <!-- Result count -->
+        <div class="result-count" th:if="${!projects.isEmpty()}">
+            Showing <strong th:text="${projects.size()}">0</strong> project(s)
+            <span th:if="${q != null and !q.isBlank()}"> matching "<em th:text="${q}"></em>"</span>
+        </div>
+
+        <!-- Project grid -->
+        <section class="project-grid" th:if="${!projects.isEmpty()}">
+            <article class="project-card" th:each="p : ${projects}">
+                <div class="project-top">
+                    <span class="status"
+                          th:classappend="${' status-' + #strings.toLowerCase(p.status)}"
+                          th:text="${p.status}">ACTIVE</span>
+                    <span class="priority-badge"
+                          th:data-priority="${p.priority}"
+                          th:text="${p.priority}">NORMAL</span>
+                </div>
+                <h3 th:text="${p.title}">Project Title</h3>
+                <span class="status status-info" th:if="${p.category != null and !p.category.isBlank()}" th:text="${p.category}">Category</span>
+                <p th:text="${p.description}">Description of the project and its objectives.</p>
+                <div class="project-meta">
+                    <span>🏛 <span th:text="${p.agency.name}">Agency</span></span>
+                    <span>🗓 <span th:text="${p.targetDate}">Date</span></span>
+                </div>
+                <div class="progress">
+                    <div class="progress-track">
+                        <span class="progress-fill"
+                              th:style="${'width:' + (projectProgress != null and projectProgress[p.id] != null ? projectProgress[p.id] : 0) + '%'}"></span>
+                    </div>
+                    <span class="progress-label"
+                          th:text="${(projectProgress != null and projectProgress[p.id] != null ? projectProgress[p.id] : 0) + '%'}">0%</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <a class="primary-button full"
+                       th:href="@{/projects/{id}(id=${p.id})}"
+                       th:id="${'btn-project-' + p.id}">Open project →</a>
+                    <form th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}"
+                          method="post"
+                          th:action="@{/admin/projects/{id}/delete(id=${p.id})}"
+                          data-confirm="Delete this project, its applications, requirements, milestones, notifications, and uploaded files? This cannot be undone."
+                          style="margin:0;">
+                        <button class="danger-button" type="submit">Delete</button>
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    </form>
+                </div>
+            </article>
+        </section>
+
+        <!-- Empty state -->
+        <div class="empty" th:if="${projects.isEmpty()}">
+            <span class="empty-icon">📋</span>
+            <h3 th:if="${q != null and !q.isBlank()}">No projects found</h3>
+            <h3 th:if="${(q == null or q.isBlank()) and currentUser.role.name() == 'ADMIN'}">No projects yet</h3>
+            <h3 th:if="${(q == null or q.isBlank()) and currentUser.role.name() != 'ADMIN'}">No projects in your agency yet</h3>
+            <p th:if="${q != null and !q.isBlank()}">
+                Try a different search term or <a class="text-link" th:href="@{/projects}">clear the filter</a>.
+            </p>
+            <p th:if="${q == null or q.isBlank()}">
+                <span th:if="${currentUser.role.name() == 'ADMIN'}">Create the first project to start tracking compliance requirements and document submissions.</span>
+                <span th:if="${currentUser.role.name() != 'ADMIN'}">Projects are limited to your assigned agency. Contact an administrator if you expected to see a project here.</span>
+            </p>
+            <a class="primary-button" th:if="${currentUser.role.name() == 'ADMIN'}"
+               th:href="@{/projects/new}" style="margin-top:18px;">Create First Project</a>
+        </div>
+
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

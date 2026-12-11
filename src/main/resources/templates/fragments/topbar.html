@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="topbar" th:fragment="topbar">
+    <div class="topbar-left">
+        <div class="eyebrow">DOCUMENTATION &amp; COMPLIANCE MANAGEMENT</div>
+        <h1 th:text="${pageTitle != null ? pageTitle : 'Workspace'}">Workspace</h1>
+    </div>
+    <div class="top-actions" th:if="${currentUser != null}">
+        <!-- Notification button -->
+        <a class="notif-btn" th:href="@{/notifications}" title="Notifications" id="notif-btn">
+            🔔
+            <span class="notif-badge"
+                  th:if="${unreadCount != null and unreadCount > 0}"
+                  th:text="${unreadCount}">0</span>
+        </a>
+
+        <!-- User chip -->
+        <div class="user-chip" title="Signed in as">
+            <div class="avatar"
+                 th:text="${#strings.substring(currentUser.fullName, 0, 1).toUpperCase()}">U</div>
+            <div class="user-chip-info">
+                <strong th:text="${currentUser.fullName}">User</strong>
+                <span th:text="${currentUser.role}">USER</span>
+            </div>
+        </div>
+
+        <!-- Sign out -->
+        <form th:action="@{/logout}" method="post" style="margin:0;">
+            <button class="ghost-button" type="submit" title="Sign out">Sign out</button>
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        </form>
+    </div>
+</header>
+</body>
+</html>

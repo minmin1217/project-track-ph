@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Milestone Submissions')}"></head>
+<body>
+<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="main">
+        <div th:with="pageTitle='Submissions'" th:replace="~{fragments/topbar :: topbar}"></div>
+
+        <div class="flash-container" th:if="${submitted == true}">
+            <div class="flash success">
+                ✅ Milestone proof submitted! An administrator will review and approve or reject it.
+                <button class="flash-close" type="button">×</button>
+            </div>
+        </div>
+
+        <div class="page-toolbar">
+            <div class="page-toolbar-info">
+                <div class="eyebrow">MILESTONE PROOF SUBMISSIONS</div>
+                <h2>Submit progress proof &amp; unlock next milestones</h2>
+                <p>Each milestone unlocks sequentially after the previous milestone is approved. Submit a message, images, and files as proof of completion.</p>
+            </div>
+            <a class="secondary-button" th:href="@{/projects}">View projects →</a>
+        </div>
+
+        <section class="panel" style="margin-bottom:24px;">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">ACTIVE PROJECT MILESTONES</span>
+                    <h3>Projects &amp; sequential progress</h3>
+                </div>
+                <span class="muted" th:text="${projectCards.size() + ' project(s)'}">0 project(s)</span>
+            </div>
+
+            <div class="empty small" th:if="${projectCards.isEmpty()}">
+                <span class="empty-icon">📋</span>
+                <h3>No projects available</h3>
+                <p>Projects assigned to your agency will appear here once created by an administrator.</p>
+            </div>
+
+            <div class="submission-list" th:if="${!projectCards.isEmpty()}">
+                <article class="submission-card" th:each="card : ${projectCards}">
+                    <div class="submission-card-head">
+                        <div>
+                            <a class="strong-link" th:href="@{/projects/{id}(id=${card.project.id})}"
+                               th:text="${card.project.title}">Project Title</a>
+                            <div class="muted" th:text="${(card.project.category != null ? card.project.category + ' · ' : '') + (card.project.agency != null ? card.project.agency.name : '')}">
+                                Category · Agency
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <div class="progress" style="margin:0;min-width:130px;">
+                                <div class="progress-track">
+                                    <span class="progress-fill" th:style="${'width:' + card.progress + '%'}"></span>
+                                </div>
+                                <span class="progress-label" th:text="${card.progress + '%'}">0%</span>
+                            </div>
+                            <a class="mini-button" th:href="@{/projects/{id}(id=${card.project.id})}">Open →</a>
+                        </div>
+                    </div>
+
+                    <!-- Sequential milestone stepper -->
+                    <div class="milestone-stepper">
+                        <div class="milestone-step-chip"
+                             th:each="m, mStat : ${card.milestones}"
+                             th:with="isLocked=${card.lockedMap[m.id] == true}"
+                             th:classappend="${m.status.name() == 'COMPLETED' ? ' is-completed' : (isLocked ? ' is-locked' : ' is-active')}">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                                <strong th:text="${'Step ' + mStat.count}">Step 1</strong>
+                                <span th:if="${m.status.name() == 'COMPLETED'}">✅ Done</span>
+                                <span th:if="${m.status.name() != 'COMPLETED' and isLocked}">🔒 Locked</span>
+                                <span th:if="${m.status.name() != 'COMPLETED' and !isLocked}">🔓 Open</span>
+                            </div>
+                            <span th:text="${m.title}">Milestone title</span>
+                        </div>
+                    </div>
+
+                    <!-- Proof submission form for current unlocked milestone -->
+                    <div class="submission-form-box"
+                         th:if="${card.activeMilestone != null and !card.activeHasPending}">
+                        <div class="submission-form-title"
+                             th:text="${'📤 Submit proof for active milestone: ' + card.activeMilestone.title}">
+                            Submit proof
+                        </div>
+                        <p class="muted" style="margin:0;" th:text="${card.activeMilestone.description}">Milestone description</p>
+                        <form class="submission-form-grid"
+                              th:action="@{/submissions}"
+                              method="post"
+                              enctype="multipart/form-data">
+                            <input type="hidden" name="projectId" th:value="${card.project.id}">
+                            <input type="hidden" name="milestoneId" th:value="${card.activeMilestone.id}">
+                            <label class="span-2">
+                                Message / progress notes
+                                <textarea name="message" rows="3" maxlength="3000"
+                                          placeholder="Explain the work completed for this milestone…"></textarea>
+                            </label>
+                            <label>
+                                Proof images <span class="hint">(PNG, JPG, GIF, WEBP)</span>
+                                <input type="file" name="images" multiple accept=".png,.jpg,.jpeg,.gif,.webp,image/*">
+                            </label>
+                            <label>
+                                Proof files <span class="hint">(PDF, DOC/X, XLS/X, CSV, TXT)</span>
+                                <input type="file" name="files" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg">
+                            </label>
+                            <div class="span-2">
+                                <button class="primary-button" type="submit">Submit proof for approval</button>
+                            </div>
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        </form>
+                    </div>
+
+                    <div class="highlight-row" style="margin:0;"
+                         th:if="${card.activeMilestone != null and card.activeHasPending}">
+                        ⏳ Proof for <strong th:text="${card.activeMilestone.title}">Milestone</strong> is pending administrator approval. The next milestone will unlock once approved.
+                    </div>
+
+                    <div class="milestone-lock-note" style="margin:0;"
+                         th:if="${!card.milestonesUnlocked and !card.milestones.isEmpty()}">
+                        🔒 Milestones are locked until at least 1 applicant has all submitted files approved by an administrator.
+                        <a class="text-link" th:href="@{/projects/{id}(id=${card.project.id})}">Upload project documents →</a>
+                    </div>
+
+                    <div class="flash success" style="margin:0;"
+                         th:if="${card.milestonesUnlocked and card.activeMilestone == null and !card.milestones.isEmpty()}">
+                        🎉 All milestones for this project are completed!
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- My submission history -->
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">HISTORY</span>
+                    <h3>My submitted proofs</h3>
+                </div>
+                <span class="muted" th:text="${mySubmissions.size() + ' submission(s)'}">0 submission(s)</span>
+            </div>
+
+            <div class="empty small" th:if="${mySubmissions.isEmpty()}">
+                <h3>No submissions yet</h3>
+                <p>Submit proof for an unlocked milestone above to start tracking your progress.</p>
+            </div>
+
+            <div class="submission-list" th:if="${!mySubmissions.isEmpty()}">
+                <article class="submission-card" th:each="sub : ${mySubmissions}">
+                    <div class="submission-card-head">
+                        <div>
+                            <strong th:text="${sub.milestone.title}">Milestone</strong>
+                            <span class="muted" style="margin-left:6px;" th:text="${'· ' + sub.project.title}">Project</span>
+                            <div class="muted" style="font-size:11px;"
+                                 th:text="${'Submitted ' + #temporals.format(sub.submittedAt, 'MMM d, yyyy HH:mm')}">Date</div>
+                        </div>
+                        <span class="status"
+                              th:classappend="${' status-' + #strings.toLowerCase(sub.status)}"
+                              th:text="${sub.status}">PENDING</span>
+                    </div>
+
+                    <p class="submission-message" th:if="${sub.message != null and !sub.message.isBlank()}"
+                       th:text="${sub.message}"></p>
+
+                    <div class="submission-proof-grid" th:if="${sub.files != null and !sub.files.isEmpty()}">
+                        <th:block th:each="f : ${sub.files}">
+                            <a class="proof-thumb-link"
+                               th:if="${f.image}"
+                               th:href="@{/milestones/submissions/files/{fileId}/view(fileId=${f.id})}"
+                               target="_blank" rel="noopener noreferrer">
+                                <img class="proof-thumb"
+                                     th:src="@{/milestones/submissions/files/{fileId}/view(fileId=${f.id})}"
+                                     th:alt="${f.originalFilename}">
+                                <span th:text="${f.originalFilename}">image.png</span>
+                            </a>
+                            <div class="proof-file-chip" th:if="${!f.image}">
+                                <span>📎</span>
+                                <span th:text="${f.originalFilename}">file.pdf</span>
+                                <a class="text-link"
+                                   th:href="@{/milestones/submissions/files/{fileId}/view(fileId=${f.id})}"
+                                   target="_blank" rel="noopener noreferrer">View</a>
+                                <a class="text-link"
+                                   th:href="@{/milestones/submissions/files/{fileId}/download(fileId=${f.id})}">Download</a>
+                            </div>
+                        </th:block>
+                    </div>
+
+                    <div class="muted" th:if="${sub.reviewComment != null and !sub.reviewComment.isBlank()}"
+                         th:text="${'Administrator note: ' + sub.reviewComment}">Admin note</div>
+                </article>
+            </div>
+        </section>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

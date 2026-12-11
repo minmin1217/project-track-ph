@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('My Profile')}"></head>
+<body>
+<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="main">
+        <div th:with="pageTitle='My Profile'" th:replace="~{fragments/topbar :: topbar}"></div>
+
+        <!-- Flash messages -->
+        <div class="flash-container" th:if="${successMsg != null or errorMsg != null or error != null}">
+            <div class="flash success" th:if="${successMsg != null}">
+                ✅ <span th:text="${successMsg}"></span>
+                <button class="flash-close" type="button">×</button>
+            </div>
+            <div class="flash error" th:if="${errorMsg != null}">
+                ⚠️ <span th:text="${errorMsg}"></span>
+                <button class="flash-close" type="button">×</button>
+            </div>
+            <div class="flash error" th:if="${error != null}">
+                ⚠️ <span th:text="${error}"></span>
+                <button class="flash-close" type="button">×</button>
+            </div>
+        </div>
+
+        <!-- Profile header -->
+        <div class="profile-header">
+            <div class="profile-avatar"
+                 th:text="${#strings.substring(profile.fullName, 0, 1).toUpperCase()}">U</div>
+            <div class="profile-info">
+                <h2 th:text="${profile.fullName}">User Name</h2>
+                <p th:text="${profile.email}">email@example.com</p>
+                <div class="badge-row">
+                    <span class="status"
+                          th:classappend="${profile.role.name() == 'ADMIN' ? ' status-active' : ' status-info'}"
+                          th:text="${profile.role}">USER</span>
+                    <span class="status status-approved" th:if="${profile.approved}">Approved</span>
+                    <span class="status status-pending" th:if="${!profile.approved}">Pending Approval</span>
+                    <span class="muted" th:text="'Member since ' + ${#temporals.format(profile.createdAt, 'MMM yyyy')}"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-grid">
+
+            <!-- Identity -->
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <span class="eyebrow">IDENTITY</span>
+                        <h3>Profile details</h3>
+                    </div>
+                </div>
+                <form class="stack-form" th:action="@{/profile}" method="post">
+                    <label>
+                        Full name
+                        <input name="fullName"
+                               th:value="${profile.fullName}"
+                               required
+                               maxlength="120"
+                               autocomplete="name">
+                    </label>
+                    <label>
+                        Email address
+                        <input th:value="${profile.email}" disabled title="Contact an administrator to change your email">
+                        <span class="hint">Contact an administrator to change your email</span>
+                    </label>
+                    <label>
+                        Department / Office
+                        <input name="department"
+                               th:value="${profile.department}"
+                               maxlength="120"
+                               autocomplete="organization">
+                    </label>
+                    <label>
+                        Role
+                        <input th:value="${profile.role}" disabled title="Role is assigned by an administrator">
+                    </label>
+                    <label>
+                        Agency
+                        <input th:value="${profile.agency != null ? profile.agency.name : 'Not assigned'}" disabled>
+                    </label>
+                    <div class="action-row">
+                        <button class="primary-button" type="submit">Save changes</button>
+                    </div>
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                </form>
+            </section>
+
+            <!-- Security -->
+            <div>
+                <section class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="eyebrow">SECURITY</span>
+                            <h3>Change password</h3>
+                        </div>
+                    </div>
+                    <form class="stack-form" th:action="@{/profile/password}" method="post">
+                        <label>
+                            Current password
+                            <input type="password"
+                                   name="currentPassword"
+                                   required
+                                   autocomplete="current-password">
+                        </label>
+                        <label>
+                            New password
+                            <span class="hint">Minimum 10 characters</span>
+                            <input type="password"
+                                   name="newPassword"
+                                   minlength="10"
+                                   required
+                                   autocomplete="new-password">
+                        </label>
+                        <div class="action-row">
+                            <button class="secondary-button" type="submit">Update password</button>
+                        </div>
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    </form>
+                </section>
+
+                <!-- Account info -->
+                <section class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="eyebrow">ACCOUNT INFO</span>
+                            <h3>Account details</h3>
+                        </div>
+                    </div>
+                    <div class="detail-list">
+                        <div class="detail-list-row">
+                            <span class="detail-label">Account status</span>
+                            <span class="detail-value">
+                                <span class="status status-approved" th:if="${profile.approved}">Active</span>
+                                <span class="status status-pending" th:if="${!profile.approved}">Pending</span>
+                            </span>
+                        </div>
+                        <div class="detail-list-row">
+                            <span class="detail-label">Registered</span>
+                            <span class="detail-value"
+                                  th:text="${#temporals.format(profile.createdAt, 'MMM d, yyyy')}">Date</span>
+                        </div>
+                        <div class="detail-list-row">
+                            <span class="detail-label">Last updated</span>
+                            <span class="detail-value"
+                                  th:text="${#temporals.format(profile.updatedAt, 'MMM d, yyyy HH:mm')}">Date</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

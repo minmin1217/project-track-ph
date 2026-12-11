@@ -1,0 +1,12 @@
+/.idea/
+*.iml
+.classpath
+.project
+.settings/
+target/
+/data/
+.DS_Store
+.env
+
+# Deployment
+*.log

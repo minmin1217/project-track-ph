@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Milestone Approvals')}"></head>
+<body>
+<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="main">
+        <div th:with="pageTitle='Milestone Approvals'" th:replace="~{fragments/topbar :: topbar}"></div>
+
+        <div class="flash-container" th:if="${reviewed == true}">
+            <div class="flash success">
+                ✅ Milestone submission decision saved. Approved milestones automatically unlock the next milestone in the project.
+                <button class="flash-close" type="button">×</button>
+            </div>
+        </div>
+
+        <div class="page-toolbar">
+            <div class="page-toolbar-info">
+                <div class="eyebrow">ADMINISTRATION · MILESTONE CONTROL</div>
+                <h2>Milestone proof approvals</h2>
+                <p>Review proof messages, images, and files submitted by users. Approving a milestone completes it and unlocks the next milestone.</p>
+            </div>
+            <a class="secondary-button" th:href="@{/admin/overview}">Control Center →</a>
+        </div>
+
+        <section class="panel" style="margin-bottom:24px;">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">AWAITING REVIEW</span>
+                    <h3>Pending milestone submissions</h3>
+                </div>
+                <span class="muted" th:text="${pendingSubmissions.size() + ' pending'}">0 pending</span>
+            </div>
+
+            <div class="empty small" th:if="${pendingSubmissions.isEmpty()}">
+                <span class="empty-icon">✅</span>
+                <h3>All caught up</h3>
+                <p>No milestone proof submissions are awaiting your decision.</p>
+            </div>
+
+            <div class="submission-list" th:if="${!pendingSubmissions.isEmpty()}">
+                <article class="submission-card" th:each="sub : ${pendingSubmissions}">
+                    <div class="submission-card-head">
+                        <div>
+                            <strong th:text="${sub.milestone.title}">Milestone</strong>
+                            <span class="muted" style="margin-left:6px;">in</span>
+                            <a class="strong-link" th:href="@{/projects/{id}(id=${sub.project.id})}"
+                               th:text="${sub.project.title}">Project</a>
+                            <div class="muted" style="font-size:11px;"
+                                 th:text="${'Submitted by ' + sub.submittedBy.fullName + ' · ' + #temporals.format(sub.submittedAt, 'MMM d, yyyy HH:mm')}">
+                                User · Date
+                            </div>
+                        </div>
+                        <span class="status status-pending">PENDING</span>
+                    </div>
+
+                    <p class="submission-message" th:if="${sub.message != null and !sub.message.isBlank()}"
+                       th:text="${sub.message}"></p>
+
+                    <div class="submission-proof-grid" th:if="${sub.files != null and !sub.files.isEmpty()}">
+                        <th:block th:each="f : ${sub.files}">
+                            <a class="proof-thumb-link"
+                               th:if="${f.image}"
+                               th:href="@{/milestones/submissions/files/{fileId}/view(fileId=${f.id})}"
+                               target="_blank" rel="noopener noreferrer"
+                               th:title="${'Open image: ' + f.originalFilename}">
+                                <img class="proof-thumb"
+                                     th:src="@{/milestones/submissions/files/{fileId}/view(fileId=${f.id})}"
+                                     th:alt="${f.originalFilename}">
+                                <span th:text="${f.originalFilename}">image.png</span>
+                            </a>
+                            <div class="proof-file-chip" th:if="${!f.image}">
+                                <span>📎</span>
+                                <span th:text="${f.originalFilename}">file.pdf</span>
+                                <a class="text-link"
+                                   th:href="@{/milestones/submissions/files/{fileId}/view(fileId=${f.id})}"
+                                   target="_blank" rel="noopener noreferrer">View</a>
+                                <a class="text-link"
+                                   th:href="@{/milestones/submissions/files/{fileId}/download(fileId=${f.id})}">Download</a>
+                            </div>
+                        </th:block>
+                    </div>
+
+                    <form class="project-document-review"
+                          th:action="@{/admin/submissions/{id}/review(id=${sub.id})}"
+                          method="post">
+                        <input name="comment" maxlength="1500" aria-label="Review note" placeholder="Optional review note">
+                        <div>
+                            <button class="mini-button approve" type="submit" name="status" value="APPROVED">✓ Approve</button>
+                            <button class="mini-button reject" type="submit" name="status" value="REJECTED">✕ Reject</button>
+                        </div>
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    </form>
+                </article>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">DECISION LOG</span>
+                    <h3>Reviewed milestone submissions</h3>
+                </div>
+                <span class="muted" th:text="${decidedSubmissions.size() + ' reviewed'}">0 reviewed</span>
+            </div>
+
+            <div class="empty small" th:if="${decidedSubmissions.isEmpty()}">
+                <h3>No reviewed submissions yet</h3>
+                <p>Approved and rejected milestone submissions will appear here.</p>
+            </div>
+
+            <div class="submission-list" th:if="${!decidedSubmissions.isEmpty()}">
+                <article class="submission-card" th:each="sub : ${decidedSubmissions}">
+                    <div class="submission-card-head">
+                        <div>
+                            <strong th:text="${sub.milestone.title}">Milestone</strong>
+                            <span class="muted" style="margin-left:6px;">in</span>
+                            <a class="strong-link" th:href="@{/projects/{id}(id=${sub.project.id})}"
+                               th:text="${sub.project.title}">Project</a>
+                            <div class="muted" style="font-size:11px;"
+                                 th:text="${'Submitted by ' + sub.submittedBy.fullName + ' · Reviewed ' + (sub.reviewedAt != null ? #temporals.format(sub.reviewedAt, 'MMM d, yyyy HH:mm') : '')}">
+                                Meta
+                            </div>
+                        </div>
+                        <span class="status"
+                              th:classappend="${' status-' + #strings.toLowerCase(sub.status)}"
+                              th:text="${sub.status}">APPROVED</span>
+                    </div>
+
+                    <p class="submission-message" th:if="${sub.message != null and !sub.message.isBlank()}"
+                       th:text="${sub.message}"></p>
+
+                    <div class="submission-proof-grid" th:if="${sub.files != null and !sub.files.isEmpty()}">
+                        <th:block th:each="f : ${sub.files}">
+                            <a class="proof-thumb-link"
+                               th:if="${f.image}"
+                               th:href="@{/milestones/submissions/files/{fileId}/view(fileId=${f.id})}"
+                               target="_blank" rel="noopener noreferrer">
+                                <img class="proof-thumb"
+                                     th:src="@{/milestones/submissions/files/{fileId}/view(fileId=${f.id})}"
+                                     th:alt="${f.originalFilename}">
+                                <span th:text="${f.originalFilename}">image.png</span>
+                            </a>
+                            <div class="proof-file-chip" th:if="${!f.image}">
+                                <span>📎</span>
+                                <span th:text="${f.originalFilename}">file.pdf</span>
+                                <a class="text-link"
+                                   th:href="@{/milestones/submissions/files/{fileId}/view(fileId=${f.id})}"
+                                   target="_blank" rel="noopener noreferrer">View</a>
+                                <a class="text-link"
+                                   th:href="@{/milestones/submissions/files/{fileId}/download(fileId=${f.id})}">Download</a>
+                            </div>
+                        </th:block>
+                    </div>
+
+                    <div class="muted" th:if="${sub.reviewComment != null and !sub.reviewComment.isBlank()}"
+                         th:text="${'Admin note: ' + sub.reviewComment}">Note</div>
+                </article>
+            </div>
+        </section>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "task_id": "task-system-review-rbac",
+  "task_description": "Audit project-track-ph documentation compliance system for security gaps, incomplete role enforcement, missing features, and code quality issues. Implement admin vs user role logic, add missing authorization checks, strengthen security posture, and add critical missing features (agency management, user management UI, project deletion).",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

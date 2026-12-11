@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Project Form')}"></head>
+<body>
+<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="main">
+        <div th:with="pageTitle=${project.id == null ? 'Create Project' : 'Edit Project'}"
+             th:replace="~{fragments/topbar :: topbar}"></div>
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a th:href="@{/projects}">Projects</a>
+            <span class="breadcrumb-sep">›</span>
+            <span th:text="${project.id == null ? 'New Project' : 'Edit: ' + project.title}">New Project</span>
+        </nav>
+
+        <!-- Toolbar -->
+        <div class="page-toolbar">
+            <div class="page-toolbar-info">
+                <div class="eyebrow">PROJECT SUMMARY</div>
+                <h2 th:text="${project.id == null ? 'Create a new project' : 'Update project details'}">Create</h2>
+                <p>Capture the project title, description, responsible agency, implementation scope, schedule, and priority level.</p>
+            </div>
+            <a class="ghost-button"
+               th:href="${project.id == null} ? @{/projects} : @{/projects/{id}(id=${project.id})}">Cancel</a>
+        </div>
+
+        <!-- Form -->
+        <form class="panel form-grid"
+              th:action="${project.id == null} ? @{/projects} : @{/projects/{id}(id=${project.id})}"
+              method="post"
+              th:object="${project}"
+              id="project-form">
+
+            <label class="span-2" th:if="${project.id == null}">
+                Start from a project type (optional)
+                <input type="search" id="project-preset" list="project-preset-options" placeholder="Custom project — search by name, category, or code…" autocomplete="off" aria-label="Search and select a project type">
+                <datalist id="project-preset-options">
+                    <option value="Custom project — fill in the fields below" data-preset-id=""></option>
+                    <option th:each="preset : ${projectPresets}"
+                            th:value="${preset.id + ' · ' + preset.name + ' (' + preset.category + ') · ' + preset.roleCount + ' worker roles'}"
+                            th:attr="data-preset-id=${preset.id},data-title=${preset.name},data-category=${preset.category},data-description=${preset.description}">Project type</option>
+                </datalist>
+                <input type="hidden" id="project-preset-id" name="presetId" value="">
+                <span class="hint">Selecting a type fills the fields below. When saved, its worker compliance checklist is created automatically. Leave Custom project selected to create your own checklist.</span>
+            </label>
+
+            <label class="span-2">
+                Project title
+                <span class="hint">Use a clear, descriptive name (max 200 characters)</span>
+                <input th:field="*{title}"
+                       id="project-title"
+                       maxlength="200"
+                       placeholder="e.g. Barangay Health Center Compliance Documentation"
+                       required>
+            </label>
+
+            <label>
+                Project category
+                <input th:field="*{category}"
+                       id="project-category"
+                       maxlength="100"
+                       placeholder="e.g. Transport, Building, Energy">
+            </label>
+
+            <label>
+                Detailed description
+                <span class="hint">Describe objectives, context, and expected outcomes</span>
+                <textarea th:field="*{description}"
+                          id="project-description"
+                          rows="5"
+                          maxlength="3000"
+                          placeholder="Provide a comprehensive project description…"
+                          required></textarea>
+            </label>
+
+            <label>
+                Implementation scope
+                <span class="hint">Geographic area, target beneficiaries, or boundaries</span>
+                <textarea th:field="*{implementationScope}"
+                          id="project-scope"
+                          rows="5"
+                          maxlength="300"
+                          placeholder="e.g. Entire municipality of San Jose, Batangas"></textarea>
+            </label>
+
+            <label>
+                Responsible agency
+                <select name="agencyId" id="agency-select" required>
+                    <option value="">— Select agency —</option>
+                    <option th:each="a : ${agencies}"
+                            th:value="${a.id}"
+                            th:selected="${project.agency != null and a.id == project.agency.id}"
+                            th:text="${a.name}">Agency</option>
+                </select>
+            </label>
+
+            <label>
+                Priority level
+                <select th:field="*{priority}" id="priority-select">
+                    <option value="NORMAL">Normal</option>
+                    <option value="HIGH">High</option>
+                    <option value="CRITICAL">Critical</option>
+                    <option value="LOW">Low</option>
+                </select>
+            </label>
+
+            <label>
+                Start date
+                <input type="date"
+                       th:field="*{startDate}"
+                       id="start-date"
+                       required>
+            </label>
+
+            <label>
+                Target completion date
+                <input type="date"
+                       th:field="*{targetDate}"
+                       id="target-date"
+                       required>
+            </label>
+
+            <div class="form-footer">
+                <a class="ghost-button"
+                   th:href="${project.id == null} ? @{/projects} : @{/projects/{id}(id=${project.id})}">Cancel</a>
+                <button class="primary-button" type="submit" id="save-project-btn">
+                    <span th:text="${project.id == null ? '＋ Create project' : '✓ Save changes'}">Save project</span>
+                </button>
+            </div>
+
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        </form>
+
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

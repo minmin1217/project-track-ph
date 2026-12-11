@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Sign In')}"></head>
+<body class="auth-shell">
+
+<div class="auth-panel">
+
+    <!-- Brand -->
+    <div class="auth-brand">
+        <div class="brand-mark large">PT</div>
+        <div class="auth-brand-text">
+            <strong>Project Track PH</strong>
+            <span>Documentation &amp; Compliance Management</span>
+        </div>
+    </div>
+
+    <!-- Copy -->
+    <div class="auth-copy">
+        <div class="eyebrow">SECURE WORKSPACE</div>
+        <h1>Keep every document, deadline, and decision traceable.</h1>
+        <p>One platform for projects, compliance requirements, approvals, audit-ready records, and deadline alerts.</p>
+    </div>
+
+    <!-- Login form -->
+    <form class="auth-form" method="post" th:action="@{/login}" autocomplete="on">
+        <label>
+            Email address
+            <input type="email"
+                   name="username"
+                   id="username"
+                   autocomplete="username"
+                   placeholder="you@organization.gov.ph"
+                   required
+                   autofocus>
+        </label>
+        <label>
+            Password
+            <input type="password"
+                   name="password"
+                   id="password"
+                   autocomplete="current-password"
+                   placeholder="••••••••••"
+                   required>
+        </label>
+        <button class="primary-button full" type="submit" id="login-btn">Sign in securely</button>
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+    </form>
+
+    <!-- Messages -->
+    <div class="auth-message error" th:if="${param.error != null}">
+        ⚠️ Invalid credentials, or your account has not yet been approved by an administrator.
+    </div>
+    <div class="auth-message success" th:if="${param.registered != null}">
+        ✅ Registration received. An administrator must approve your account before you can sign in.
+    </div>
+    <div class="auth-message" th:if="${param.logout != null}">
+        You have been signed out successfully.
+    </div>
+
+    <!-- Register link -->
+    <p class="auth-link">Need an account? <a th:href="@{/register}">Request access →</a></p>
+
+    <!-- Demo box -->
+    <div class="demo-box">
+        <strong>Demo accounts (development only)</strong>
+        Admin: <code>admin@projecttrack.ph</code><br>
+        User: <code>user@projecttrack.ph</code><br>
+        <span class="demo-pw">Default password: ChangeMe@123</span>
+    </div>
+
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
