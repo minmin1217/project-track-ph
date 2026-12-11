@@ -11,9 +11,7 @@ services:
     autoDeploy: true
     envVars:
       - key: SPRING_PROFILES_ACTIVE
-        value: mysql
-      - key: SPRING_JPA_DATABASE_PLATFORM
-        value: org.hibernate.dialect.MySQLDialect
+        value: postgres
       - key: SPRING_THYMELEAF_CACHE
         value: "true"
       - key: SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE

@@ -14,9 +14,9 @@ public class StoredFileBlob {
     @Column(name = "stored_filename", length = 255)
     private String storedFilename;
 
-    @Lob
+    // A large length makes Hibernate pick LONGBLOB on MySQL and BYTEA on PostgreSQL.
     @Basic(fetch = FetchType.LAZY)
-    @Column(name = "data", nullable = false, columnDefinition = "LONGBLOB")
+    @Column(name = "data", nullable = false, length = 209715200)
     private byte[] data;
 
     @Column(nullable = false, updatable = false)
